@@ -3,7 +3,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
-const DEFAULT_NEXT = "/tasks";
+const DEFAULT_NEXT = "/works";
 
 function resolveNext(next: string | null): string {
   if (!next || !next.startsWith("/") || next.startsWith("//")) {

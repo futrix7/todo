@@ -32,6 +32,7 @@ type NavigationItem = {
 
 const PRIMARY_LINKS = [
   { href: "/tasks", label: "Tasks" },
+  { href: "/works", label: "Workspace" },
   { href: "/calendar", label: "Calendar" },
   { href: "/streak", label: "Streaks" },
 ] as const;
@@ -128,7 +129,7 @@ export function MobileBottomNav({ items }: { items: NavigationItem[] }) {
         </DrawerContent>
       </Drawer>
 
-      <nav aria-label="Mobile primary navigation" className="grid grid-cols-4">
+      <nav aria-label="Mobile primary navigation" className="grid grid-cols-5">
         {PRIMARY_LINKS.map((item) => {
           const navItem = items.find((candidate) => candidate.href === item.href);
           if (!navItem) return null;
@@ -140,12 +141,12 @@ export function MobileBottomNav({ items }: { items: NavigationItem[] }) {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                "flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:text-[11px]",
                 active ? "text-primary" : "text-muted-foreground"
               )}
             >
-              <Icon className="size-5" />
-              {item.label}
+              <Icon className="size-[1.375rem]" />
+              <span className="max-w-full truncate">{item.label}</span>
             </Link>
           );
         })}
@@ -155,18 +156,18 @@ export function MobileBottomNav({ items }: { items: NavigationItem[] }) {
           aria-controls="mobile-more-links"
           onClick={() => setMoreOpen((open) => !open)}
           className={cn(
-            "flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            "flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:text-[11px]",
             moreOpen || links.some((item) => isActive(pathname, item.href))
               ? "text-primary"
               : "text-muted-foreground"
           )}
         >
           {moreOpen ? (
-            <X className="size-5" />
+            <X className="size-[1.375rem]" />
           ) : links.some((item) => isActive(pathname, item.href)) ? (
-            <ChevronUp className="size-5" />
+            <ChevronUp className="size-[1.375rem]" />
           ) : (
-            <MoreHorizontal className="size-5" />
+            <MoreHorizontal className="size-[1.375rem]" />
           )}
           More
         </button>

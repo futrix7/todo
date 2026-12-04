@@ -6,7 +6,7 @@ daily mood check-ins, analytics, and a small social layer for friends and
 community challenges.
 
 The guiding idea is simple: **showing up every day counts**. Saving a check-in,
-adding a task, or completing a task all keep your daily streak alive. Progress
+adding a work, or completing a work all keep your daily streak alive. Progress
 is visible, gentle, and yours.
 
 ---
@@ -43,7 +43,7 @@ is visible, gentle, and yours.
   durations, repeat rules, and named groups for organizing related tasks.
 - **Streaks** for your overall routine and for individual tracked tasks.
 - **Mood check-ins** with emoji ratings, notes, and up/down day ratings.
-- **Analytics** across task activity, categories, focus time, and mood.
+- **Analytics** across work activity, categories, focus time, and mood.
 - **Friends** with requests, profiles, and friends and global leaderboards.
 - **Community challenges** across Fitness, Mind, Discipline, Productivity,
   and Money.
@@ -89,11 +89,11 @@ straight to their tasks.
 The heart of the app. The Tasks page shows today's list with a completion
 progress bar and three filters: **All**, **Active**, and **Done**.
 
-**Task groups.** Create named groups such as Work, Home, or Projects, switch
+**Work groups.** Create named groups such as Work, Home, or Projects, switch
 between group lists, and assign tasks to a group when creating or editing them.
 Group names and membership are private to your account.
 
-Each task can hold:
+Each work can hold:
 
 | Field | Options / behavior |
 | --- | --- |
@@ -108,25 +108,25 @@ Each task can hold:
 | Reminder | On or off |
 | Track streak | On or off |
 
-**Simple and Advanced modes.** The task dialog opens in Simple mode with just a
+**Simple and Advanced modes.** The work dialog opens in Simple mode with just a
 title and notes. Switch to the Advanced tab to reveal scheduling, priority,
-category, repeat, reminder, and streak options. Editing a task opens directly
+category, repeat, reminder, and streak options. Editing a work opens directly
 in Advanced mode.
 
-**Task actions.** Complete a task with its checkbox, edit it from the actions
-menu, or delete it. Deleting asks for confirmation and removes the task's
+**Work actions.** Complete a work with its checkbox, edit it from the actions
+menu, or delete it. Deleting asks for confirmation and removes the work's
 completion history too.
 
-**Today-first behavior.** Repeating tasks reset visually each day. A task
+**Today-first behavior.** Repeating works reset visually each day. A work
 completed today appears done today but returns to your active list tomorrow.
 One-off tasks keep their completed state.
 
 **Quick add.** Press `Shift + A` anywhere on the Tasks page (outside a text
-field) to open the new-task dialog. The Add task button also shows the
+field) to open the new-work dialog. The Add work button also shows the
 shortcut on larger screens.
 
-**Friendly feedback.** Adding, completing, updating, and deleting a task all
-produce a short confirmation toast. Completing a task celebrates with a small
+**Friendly feedback.** Adding, completing, updating, and deleting a work all
+produce a short confirmation toast. Completing a work celebrates with a small
 message.
 
 **Empty and loading states.** The list shows a clear empty state with a
@@ -137,7 +137,7 @@ call-to-action, and a skeleton screen while your data loads.
 The Streaks page makes consistency visible.
 
 **Daily streak.** Your overall streak counts any day where you saved a
-check-in, added a task, or completed one. A prominent card shows the current
+check-in, added a work, or completed one. A prominent card shows the current
 count with an animated flame.
 
 **Streak status card.** Tells you whether today's check-in is saved, whether
@@ -154,8 +154,8 @@ take you to Days or Tasks.
 **Streak calendar.** A Monday-first month calendar highlights every active day.
 Today is marked with a ring, and a legend explains the highlight color.
 
-**Task streaks.** Every task with streak tracking shows its current and best
-streak. If no task is tracked, the page links you to set one up.
+**Work streaks.** Every work with streak tracking shows its current and best
+streak. If no work is tracked, the page links you to set one up.
 
 **30-day trend chart.** A line chart plots completions and created tasks so you
 can see whether you are finishing more than you are adding.
@@ -235,7 +235,7 @@ their own.
   participants.
 - Create a challenge with a name, category, duration, and description; it is
   available to all signed-in users.
-- Joining a challenge adds its daily task to your Tasks page, so progress is
+- Joining a challenge adds its daily work to your Works page, so progress is
   tracked where you already work.
 - Participant totals are shared. Display names and usernames appear in a
   challenge's details only when those members have opted in on Profile →
@@ -273,8 +273,8 @@ Score = 100 × (0.5 × completion + 0.3 × consistency + 0.2 × on-time)
 
 | Metric | Weight | Meaning |
 | --- | --- | --- |
-| Completion rate | 50% | Completed task occurrences divided by task occurrences due |
-| Consistency rate | 30% | Days you completed a task divided by days with tasks due |
+| Completion rate | 50% | Completed work occurrences divided by work occurrences due |
+| Consistency rate | 30% | Days you completed a work divided by days with works due |
 | On-time rate | 20% | Tasks with due dates completed on or before the due date |
 
 The page explains each metric with a progress bar and your own percentage. It
@@ -304,7 +304,7 @@ Your personal dashboard and identity.
 **Profile card.** Avatar with initials, name, email, member-since date, and
 current streak. Edit your name and bio from a dialog.
 
-**Activity stats.** Task completions, current streak, days logged, and today's
+**Activity stats.** Work completions, current streak, days logged, and today's
 completion percentage, each with a short explanation.
 
 **Leaderboard score.** The profile ring shows the same weighted 30-day score
@@ -318,12 +318,12 @@ reveals how to unlock each one:
 
 | Achievement | Unlock condition |
 | --- | --- |
-| First steps | Create your first task |
+| First steps | Create your first work |
 | On fire | Reach a 7-day activity streak |
-| Early bird | Complete a task scheduled before 8:00 AM |
+| Early bird | Complete a work scheduled before 8:00 AM |
 | Journaler | Save a daily check-in |
 | Unstoppable | Reach a 30-day best streak |
-| Centurion | Record 100 task completions |
+| Centurion | Record 100 work completions |
 
 **Log out.** Confirmation dialog before signing out.
 
@@ -335,12 +335,12 @@ A deeper look at your last 7, 14, or 30 days, selectable from a range menu.
 
 - Tasks completed in the selected range
 - Current completion rate for today
-- Completed focus time based on task durations
+- Completed focus time based on work durations
 - Best current streak across tracked tasks
 
 **Charts**
 
-- **Task activity** — an area chart comparing tasks completed with tasks
+- **Work activity** — an area chart comparing works completed with works
   created.
 - **Completions by category** — a donut chart across Work, Personal, Health,
   Learning, Finance, and Challenge.
@@ -559,8 +559,7 @@ simple footer.
   draft, logging out, or clearing data.
 - Forms use associated labels, sensible autocomplete hints, and inline error
   messages with `role="alert"`.
-- Keyboard support: Enter advances through task form fields and submits at the
-  end; `Shift + A` opens the new-task dialog.
+- Keyboard support: Enter advances through work form fields and submits at the   end; `Shift + A` opens the new-work dialog.
 - Charts and metrics include text alternatives and accessible labels where
   meaningful.
 - Respect for reduced-motion preferences.
@@ -569,7 +568,7 @@ simple footer.
 
 ## Data and privacy
 
-- Every task, completion, check-in, friendship, challenge participation, and
+- Every work, completion, check-in, friendship, challenge participation, and
   notification belongs to your account and is protected per user.
 - Friends see only your display name, username, bio, and streak statistics.
   Your email address is never shared with friends.
@@ -592,7 +591,7 @@ simple footer.
   "Coming soon"; the primary blue is fixed for now.
 - **Reminder and notification preferences** can be configured on the Settings
   page, but are not yet delivered as push or email notifications.
-- **Challenge progress** is tracked through the daily task created when you
+- **Challenge progress** is tracked through the daily work created when you
   join a challenge; there is no separate challenge check-in screen.
 - **Leaderboard scoring** uses a rolling 30-day window. Friends rankings
   include your accepted friends; the global board includes all signed-in

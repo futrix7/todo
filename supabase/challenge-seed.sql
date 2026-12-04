@@ -75,7 +75,7 @@ update public.challenge_catalog
 set is_active = false
 where id in ('nofap', 'no-porn');
 
--- Repair a missing generated task for users who already joined a challenge.
+-- Repair a missing generated work for users who already joined a challenge.
 insert into public.tasks (user_id, id, data, updated_at)
 select
   participant.user_id,

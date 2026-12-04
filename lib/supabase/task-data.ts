@@ -19,6 +19,7 @@ type TaskGroupRow = {
 };
 
 let taskDataSchemaUnavailable = false;
+const taskGroupRequests = new Map<string, Promise<TaskGroup[]>>();
 
 class MissingTaskDataSchemaError extends Error {
   readonly code = "PGRST205";
@@ -83,6 +84,8 @@ function isTask(value: unknown): value is Task {
       task.repeat === "monthly") &&
     typeof task.reminder === "boolean" &&
     typeof task.streakEnabled === "boolean" &&
+    (task.addToCalendar === undefined ||
+      typeof task.addToCalendar === "boolean") &&
     typeof task.currentStreak === "number" &&
     typeof task.longestStreak === "number" &&
     (task.lastCompletedOn === undefined ||
@@ -140,21 +143,35 @@ function isTaskGroup(value: unknown): value is TaskGroup {
 }
 
 export async function loadTaskGroups(userId: string): Promise<TaskGroup[]> {
-  const { data, error } = await requireSupabase()
-    .from("task_groups")
-    .select("id,name,icon")
-    .eq("user_id", userId)
-    .order("name");
-  if (error) {
-    isMissingTaskDataSchemaError(error);
-    throw error;
-  }
+  const pendingRequest = taskGroupRequests.get(userId);
+  if (pendingRequest) return pendingRequest;
 
-  const groups = (data ?? []) as TaskGroupRow[];
-  if (groups.some((group) => !isTaskGroup(group))) {
-    throw new Error("Supabase returned a task group in an invalid format.");
+  const request = (async () => {
+    const { data, error } = await requireSupabase()
+      .from("task_groups")
+      .select("id,name,icon")
+      .eq("user_id", userId)
+      .order("name");
+    if (error) {
+      isMissingTaskDataSchemaError(error);
+      throw error;
+    }
+
+    const groups = (data ?? []) as TaskGroupRow[];
+    if (groups.some((group) => !isTaskGroup(group))) {
+      throw new Error("Supabase returned a task group in an invalid format.");
+    }
+    return groups.map((group) => ({ ...group, icon: group.icon ?? "file" }));
+  })();
+
+  taskGroupRequests.set(userId, request);
+  try {
+    return await request;
+  } finally {
+    if (taskGroupRequests.get(userId) === request) {
+      taskGroupRequests.delete(userId);
+    }
   }
-  return groups.map((group) => ({ ...group, icon: group.icon ?? "file" }));
 }
 
 export async function saveTaskGroup(
@@ -201,7 +218,7 @@ export async function updateTaskGroup(
 }
 
 export async function removeTaskGroup(groupId: string): Promise<void> {
-  const { error } = await requireSupabase().rpc("remove_task_group", {
+  const { error } = await requireSupabase().rpc("remove_work_group", {
     p_group_id: groupId,
   });
   if (error) {
@@ -321,6 +338,24 @@ export async function loadDayEntries(userId: string): Promise<DayEntry[]> {
   return entries.filter(isDayEntry);
 }
 
+export async function hasDayEntry(
+  userId: string,
+  date: string
+): Promise<boolean> {
+  const { data, error } = await requireSupabase()
+    .from("day_entries")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("data->>date", date)
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    isMissingTaskDataSchemaError(error);
+    throw error;
+  }
+  return data !== null;
+}
+
 export async function saveDayEntry(
   userId: string,
   entry: DayEntry
@@ -340,6 +375,14 @@ export async function saveDayEntry(
   if (error) {
     isMissingTaskDataSchemaError(error);
     throw error;
+  }
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("taskflow:day-entry-updated", {
+        detail: { userId, date: entry.date },
+      })
+    );
   }
 }
 

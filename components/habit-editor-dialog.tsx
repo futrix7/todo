@@ -230,17 +230,17 @@ function HabitForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6 px-5 pb-5 sm:px-7 sm:pb-7">
-      <div className="grid gap-5 sm:grid-cols-2">
+    <form onSubmit={submit} className="flex flex-col gap-4 px-3 pb-4 sm:gap-6 sm:px-7 sm:pb-7">
+      <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
         <div className="flex flex-col gap-2 sm:col-span-2">
-          <Label htmlFor="habit-name" className="text-sm font-medium">
+          <Label htmlFor="habit-name" className="text-xs font-medium sm:text-sm">
             Habit name
           </Label>
           <Input
             id="habit-name"
             autoFocus
             maxLength={80}
-            className="h-12 rounded-xl bg-muted/40 px-4"
+            className="h-10 rounded-md bg-muted/40 px-3 sm:h-12 sm:rounded-xl sm:px-4"
             placeholder="e.g. Drink more water"
             value={form.name}
             onChange={(event) => set("name", event.target.value)}
@@ -248,8 +248,8 @@ function HabitForm({
         </div>
 
         <fieldset className="flex flex-col gap-2 sm:col-span-2">
-          <legend className="mb-1 text-sm font-medium">Choose an icon</legend>
-          <div className="grid grid-cols-8 gap-2 sm:max-w-md">
+          <legend className="mb-1 text-xs font-medium sm:text-sm">Choose an icon</legend>
+          <div className="grid grid-cols-6 gap-1.5 sm:max-w-md sm:grid-cols-8 sm:gap-2">
             {HABIT_ICON_OPTIONS.map((option) => {
               const selected = form.emoji === option.value;
               return (
@@ -260,13 +260,13 @@ function HabitForm({
                   aria-pressed={selected}
                   title={option.label}
                   onClick={() => set("emoji", option.value)}
-                  className={`flex size-10 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  className={`flex size-8 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-10 sm:rounded-xl ${
                     selected
                       ? "border-primary bg-primary/10"
                       : "border-border bg-muted/40 hover:bg-muted/70"
                   }`}
                 >
-                  <HabitIcon value={option.value} className="size-5" />
+                  <HabitIcon value={option.value} className="size-4 sm:size-5" />
                 </button>
               );
             })}
@@ -274,7 +274,7 @@ function HabitForm({
         </fieldset>
 
         <fieldset className="flex flex-col gap-2 sm:col-span-2">
-          <legend className="mb-2 text-sm font-medium">How you track it</legend>
+          <legend className="mb-2 text-xs font-medium sm:text-sm">How you track it</legend>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {TYPES.map((type) => {
               const Icon = type.icon;
@@ -285,17 +285,17 @@ function HabitForm({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => selectType(type.value)}
-                  className={`flex min-h-28 flex-col items-start gap-2 rounded-xl border p-3 text-left transition-colors sm:min-h-32 sm:p-4 ${
+                  className={`flex min-h-24 flex-col items-start gap-1.5 rounded-md border p-2.5 text-left transition-colors sm:min-h-32 sm:gap-2 sm:rounded-xl sm:p-4 ${
                     selected
                       ? "border-primary bg-primary/5"
                       : "border-border bg-muted/40 hover:bg-muted/70"
                   }`}
                 >
                   <Icon
-                    className={`size-5 ${selected ? "text-primary" : "text-muted-foreground"}`}
+                    className={`size-4 sm:size-5 ${selected ? "text-primary" : "text-muted-foreground"}`}
                   />
-                  <span className="text-sm font-semibold">{type.title}</span>
-                  <span className="text-xs leading-relaxed text-muted-foreground">
+                  <span className="text-xs font-semibold sm:text-sm">{type.title}</span>
+                  <span className="text-[10px] leading-snug text-muted-foreground sm:text-xs sm:leading-relaxed">
                     {type.description}
                   </span>
                 </button>
@@ -313,7 +313,7 @@ function HabitForm({
                 type="number"
                 min="1"
                 step="any"
-                className="h-12 rounded-xl bg-muted/40 px-4"
+                className="h-10 rounded-md bg-muted/40 px-3 sm:h-12 sm:rounded-xl sm:px-4"
                 value={form.targetValue}
                 onChange={(event) =>
                   set("targetValue", Number(event.target.value))
@@ -325,7 +325,7 @@ function HabitForm({
               <Input
                 id="habit-unit"
                 maxLength={20}
-                className="h-12 rounded-xl bg-muted/40 px-4"
+                className="h-10 rounded-md bg-muted/40 px-3 sm:h-12 sm:rounded-xl sm:px-4"
                 placeholder={form.type === "count" ? "glasses" : "minutes"}
                 value={form.unit}
                 onChange={(event) => set("unit", event.target.value)}
@@ -348,7 +348,7 @@ function HabitForm({
           >
             <SelectTrigger
               id="habit-frequency"
-              className="h-12 w-full rounded-xl bg-muted/40"
+              className="h-10 w-full rounded-md bg-muted/40 sm:h-12 sm:rounded-xl"
             >
               <SelectValue />
             </SelectTrigger>
@@ -367,7 +367,7 @@ function HabitForm({
           <Input
             id="habit-time"
             type="time"
-            className="h-12 rounded-xl bg-muted/40 px-4"
+            className="h-10 rounded-md bg-muted/40 px-3 sm:h-12 sm:rounded-xl sm:px-4"
             value={form.startTime}
             onChange={(event) => set("startTime", event.target.value)}
           />
@@ -379,7 +379,7 @@ function HabitForm({
             <Input
               id="habit-start-date"
               type="date"
-              className="h-12 rounded-xl bg-muted/40 px-4"
+              className="h-10 rounded-md bg-muted/40 px-3 sm:h-12 sm:rounded-xl sm:px-4"
               value={form.startedOn}
               onChange={(event) => set("startedOn", event.target.value)}
               required
@@ -391,7 +391,7 @@ function HabitForm({
               id="habit-end-date"
               type="date"
               min={form.startedOn}
-              className="h-12 rounded-xl bg-muted/40 px-4"
+              className="h-10 rounded-md bg-muted/40 px-3 sm:h-12 sm:rounded-xl sm:px-4"
               value={form.endedOn}
               onChange={(event) => set("endedOn", event.target.value)}
             />
@@ -403,8 +403,8 @@ function HabitForm({
 
         {form.frequency === "custom" && (
           <fieldset className="sm:col-span-2">
-            <legend className="mb-3 text-sm font-medium">Repeat on</legend>
-            <div className="grid grid-cols-7 gap-2">
+            <legend className="mb-2 text-xs font-medium sm:mb-3 sm:text-sm">Repeat on</legend>
+            <div className="grid grid-cols-7 gap-1 sm:gap-2">
               {DAYS.map((day) => {
                 const selected = form.scheduleDays.includes(day.value);
                 return (
@@ -414,7 +414,7 @@ function HabitForm({
                     aria-label={day.name}
                     aria-pressed={selected}
                     onClick={() => toggleDay(day.value)}
-                    className={`flex h-12 items-center justify-center rounded-xl border text-sm font-semibold transition-colors ${
+                    className={`flex h-9 items-center justify-center rounded-md border text-[11px] font-semibold transition-colors sm:h-12 sm:rounded-xl sm:text-sm ${
                       selected
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-muted/40 text-muted-foreground hover:bg-muted/70"
@@ -439,7 +439,7 @@ function HabitForm({
           >
             <SelectTrigger
               id="habit-category"
-              className="h-12 w-full rounded-xl bg-muted/40"
+              className="h-10 w-full rounded-md bg-muted/40 sm:h-12 sm:rounded-xl"
             >
               <SelectValue />
             </SelectTrigger>
@@ -455,7 +455,7 @@ function HabitForm({
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-sm font-medium">Color</legend>
-          <div className="flex h-12 items-center gap-3">
+          <div className="flex h-10 items-center gap-2 sm:h-12 sm:gap-3">
             {COLORS.map((color) => (
               <button
                 key={color.value}
@@ -463,11 +463,11 @@ function HabitForm({
                 aria-label={color.label}
                 aria-pressed={form.color === color.value}
                 onClick={() => set("color", color.value)}
-                className={`flex size-9 items-center justify-center rounded-full ring-offset-2 ring-offset-background transition-shadow ${
+                className={`flex size-8 items-center justify-center rounded-full ring-offset-2 ring-offset-background transition-shadow sm:size-9 ${
                   form.color === color.value ? "ring-2 ring-primary" : ""
                 }`}
               >
-                <span className={`size-6 rounded-full ${color.className}`} />
+                <span className={`size-5 rounded-full sm:size-6 ${color.className}`} />
               </button>
             ))}
           </div>
@@ -479,7 +479,7 @@ function HabitForm({
             id="habit-notes"
             rows={3}
             maxLength={500}
-            className="resize-y rounded-xl bg-muted/40 px-4 py-3"
+            className="resize-y rounded-md bg-muted/40 px-3 py-2.5 sm:rounded-xl sm:px-4 sm:py-3"
             placeholder="A little context to help you stay consistent"
             value={form.notes}
             onChange={(event) => set("notes", event.target.value)}
@@ -487,18 +487,19 @@ function HabitForm({
         </div>
       </div>
 
-      <div className="flex flex-col-reverse gap-3 border-t pb-5 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t pt-3 sm:flex-row sm:justify-end sm:gap-3 sm:pb-5">
         <Button
           type="button"
-          size="lg"
+          size="sm"
           variant="outline"
+          className="h-9 sm:h-11"
           disabled={saving}
           onClick={onCancel}
         >
           <X />
           Cancel
         </Button>
-        <Button type="submit" size="lg" disabled={saving}>
+        <Button type="submit" size="sm" className="h-9 sm:h-11" disabled={saving}>
           <Check />
           {saving ? "Saving…" : habit ? "Save habit" : "Create habit"}
         </Button>
@@ -524,12 +525,12 @@ export function HabitEditorDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-1rem)] gap-0 overflow-y-auto rounded-2xl p-0 sm:max-w-2xl">
-        <DialogHeader className="border-b px-5 py-5 text-left sm:px-7 sm:py-6">
-          <DialogTitle className="text-xl">
+      <DialogContent className="w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] gap-0 overflow-y-auto rounded-xl p-0 sm:max-w-2xl sm:rounded-2xl">
+        <DialogHeader className="border-b px-3 py-4 text-left sm:px-7 sm:py-6">
+          <DialogTitle className="text-lg sm:text-xl">
             {habit ? "Edit habit" : "Create a habit"}
           </DialogTitle>
-          <DialogDescription className="mt-1 text-sm leading-relaxed">
+          <DialogDescription className="mt-1 text-xs leading-relaxed sm:text-sm">
             Keep the plan simple. You can adjust your routine any time.
           </DialogDescription>
         </DialogHeader>

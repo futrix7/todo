@@ -17,7 +17,6 @@ import {
 
 import { useAuth } from "@/lib/auth";
 import {
-  loadGlobalLeaderboardScores,
   loadFriendLeaderboardScores,
   loadFriendOverview,
   type FriendLeaderboardScore,
@@ -204,17 +203,15 @@ export default function LeaderboardClientPage() {
   const [scores, setScores] = React.useState<FriendLeaderboardScore[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const [globalScores, setGlobalScores] = React.useState<
-    GlobalLeaderboardScore[]
-  >([]);
-  const [globalLoading, setGlobalLoading] = React.useState(false);
-  const [globalError, setGlobalError] = React.useState<string | null>(null);
+  const globalScores: GlobalLeaderboardScore[] = [];
+  const globalLoading = false;
+  const globalError: string | null = null;
 
   const refresh = React.useCallback(async () => {
     if (!userId) return;
     try {
       const [overview, leaderboardScores] = await Promise.all([
-        loadFriendOverview(userId),
+        loadFriendOverview(userId, { includePendingRequests: false }),
         loadFriendLeaderboardScores(),
       ]);
       setFriends(overview.friends);
@@ -227,19 +224,6 @@ export default function LeaderboardClientPage() {
     }
   }, [userId]);
 
-  const refreshGlobal = React.useCallback(async () => {
-    if (!userId) return;
-    setGlobalLoading(true);
-    try {
-      setGlobalScores(await loadGlobalLeaderboardScores());
-      setGlobalError(null);
-    } catch (loadFailure) {
-      setGlobalError(errorMessage(loadFailure));
-    } finally {
-      setGlobalLoading(false);
-    }
-  }, [userId]);
-
   React.useEffect(() => {
     let active = true;
     void Promise.resolve().then(() => {
@@ -249,17 +233,6 @@ export default function LeaderboardClientPage() {
       active = false;
     };
   }, [refresh]);
-
-  React.useEffect(() => {
-    if (scope !== "global" || !userId) return;
-    let active = true;
-    void Promise.resolve().then(() => {
-      if (active) void refreshGlobal();
-    });
-    return () => {
-      active = false;
-    };
-  }, [refreshGlobal, scope, userId]);
 
   const scoreByUserId = new Map(scores.map((score) => [score.user_id, score]));
   const ownScore = userId ? scoreByUserId.get(userId) : undefined;
@@ -381,12 +354,8 @@ export default function LeaderboardClientPage() {
             title="Refresh leaderboard"
             disabled={activeLoading}
             onClick={() => {
-              if (scope === "friends") {
-                setLoading(true);
-                void refresh();
-              } else {
-                void refreshGlobal();
-              }
+              setLoading(true);
+              void refresh();
             }}
             className="grid size-11 shrink-0 place-items-center rounded-2xl border border-border/70 bg-card text-muted-foreground transition-colors active:bg-muted disabled:opacity-50"
           >
@@ -398,46 +367,20 @@ export default function LeaderboardClientPage() {
           </button>
         </div>
         <div className="px-4 pb-3">
-          <div
-            role="tablist"
-            aria-label="Leaderboard scope"
-            className="grid grid-cols-2 gap-1 rounded-2xl border border-border/70 bg-muted/40 p-1"
-          >
+          <div className="flex items-center gap-2 rounded-2xl border border-border/70 bg-muted/40 p-1">
             <button
               type="button"
-              role="tab"
-              aria-selected={scope === "friends"}
+              aria-current="page"
               onClick={() => setScope("friends")}
-              className={`flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-medium transition-colors ${
-                scope === "friends"
-                  ? "bg-card text-foreground shadow-sm"
-                  : "text-muted-foreground"
-              }`}
+              className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-card text-sm font-medium text-foreground shadow-sm"
             >
               <UsersRound className="size-4" />
               Friends
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={scope === "global"}
-              onClick={() => {
-                if (scope === "global") {
-                  void refreshGlobal();
-                } else {
-                  setScope("global");
-                  setGlobalLoading(true);
-                }
-              }}
-              className={`flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-medium transition-colors ${
-                scope === "global"
-                  ? "bg-card text-foreground shadow-sm"
-                  : "text-muted-foreground"
-              }`}
-            >
-              <Globe2 className="size-4" />
-              Global
-            </button>
+            <Badge variant="outline" className="mr-2 gap-1.5 whitespace-nowrap">
+              <Globe2 className="size-3.5" />
+              Global · Coming soon
+            </Badge>
           </div>
         </div>
       </header>
@@ -500,8 +443,7 @@ export default function LeaderboardClientPage() {
           <p className="relative mt-2 text-[11px] leading-relaxed text-primary-foreground/75">
             {displayedOwnScore?.score == null
               ? "Complete tasks to establish your score."
-              : scope === "global"
-                ? "All signed-in members with recent task activity."
+              : scope === "global"                 ? "All signed-in members with recent work activity."
                 : "You versus the friends in your circle."}
           </p>
         </section>
@@ -641,12 +583,8 @@ export default function LeaderboardClientPage() {
                 size="sm"
                 className="mt-3 h-10 w-full rounded-xl"
                 onClick={() => {
-                  if (scope === "global") {
-                    void refreshGlobal();
-                  } else {
-                    setLoading(true);
-                    void refresh();
-                  }
+                  setLoading(true);
+                  void refresh();
                 }}
               >
                 Try again
@@ -800,15 +738,13 @@ export default function LeaderboardClientPage() {
             </p>
             <div className="mt-2">
               <Metric
-                label="Completion rate"
-                description="Completed task occurrences divided by task occurrences due."
+                label="Completion rate"                 description="Completed work occurrences divided by work occurrences due."
                 rate={displayedOwnScore?.completion_rate ?? null}
                 weight="50%"
                 icon={CheckCircle2}
               />
               <Metric
-                label="Consistency rate"
-                description="Days with a completed task divided by days with tasks due."
+                label="Consistency rate"                 description="Days with a completed work divided by days with works due."
                 rate={displayedOwnScore?.consistency_rate ?? null}
                 weight="30%"
                 icon={Target}
@@ -869,14 +805,10 @@ export default function LeaderboardClientPage() {
             size="icon"
             aria-label="Refresh leaderboard"
             title="Refresh leaderboard"
-            disabled={scope === "friends" ? loading : globalLoading}
+            disabled={loading}
             onClick={() => {
-              if (scope === "friends") {
-                setLoading(true);
-                void refresh();
-              } else {
-                void refreshGlobal();
-              }
+              setLoading(true);
+              void refresh();
             }}
           >
             <RefreshCw />
@@ -905,32 +837,18 @@ export default function LeaderboardClientPage() {
             <Badge className="ml-auto">Selected</Badge>
           )}
         </button>
-        <button
-          type="button"
-          aria-pressed={scope === "global"}
-          onClick={() => {
-            if (scope === "global") {
-              void refreshGlobal();
-            } else {
-              setScope("global");
-              setGlobalLoading(true);
-            }
-          }}
-          className={`flex min-h-20 items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/40 sm:px-4 md:px-6 lg:px-8 ${
-            scope === "global" ? "bg-primary/[0.04]" : ""
-          }`}
-        >
+        <div className="flex min-h-20 items-center gap-3 px-3 py-3 sm:px-4 md:px-6 lg:px-8">
           <Globe2 className="size-5 shrink-0 text-primary" />
           <div className="min-w-0">
             <p className="text-sm font-semibold">Global</p>
             <p className="text-xs text-muted-foreground">
-              All signed-in members
+              Leaderboard is not available yet
             </p>
           </div>
-          {scope === "global" && (
-            <Badge className="ml-auto">Selected</Badge>
-          )}
-        </button>
+          <Badge variant="outline" className="ml-auto whitespace-nowrap">
+            Coming soon
+          </Badge>
+        </div>
       </section>
 
       <section
@@ -953,8 +871,7 @@ export default function LeaderboardClientPage() {
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {ownScore?.score == null
-                  ? "Complete tasks to establish your score."
-                  : "Calculated from your recent task activity."}
+                  ? "Complete tasks to establish your score."                   : "Calculated from your recent work activity."}
               </p>
             </div>
             <div className="border-b px-3 py-3 sm:border-b-0 sm:border-r sm:px-4 md:px-6 lg:px-8">
@@ -995,8 +912,7 @@ export default function LeaderboardClientPage() {
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {ownGlobalScore?.score == null
-                  ? "Complete tasks to establish your score."
-                  : "Calculated from your recent task activity."}
+                  ? "Complete tasks to establish your score."                   : "Calculated from your recent work activity."}
               </p>
             </div>
             <div className="border-b px-3 py-3 sm:border-b-0 sm:border-r sm:px-4 md:px-6 lg:px-8">
@@ -1021,7 +937,7 @@ export default function LeaderboardClientPage() {
                 {globalLoading ? "—" : totalGlobalMembers.toLocaleString()}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Signed-in members with recent task activity.
+                Signed-in members with recent work activity.
               </p>
             </div>
           </>
@@ -1071,12 +987,8 @@ export default function LeaderboardClientPage() {
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    if (scope === "global") {
-                      void refreshGlobal();
-                    } else {
-                      setLoading(true);
-                      void refresh();
-                    }
+                    setLoading(true);
+                    void refresh();
                   }}
                 >
                   Try again
@@ -1190,15 +1102,13 @@ export default function LeaderboardClientPage() {
             </p>
             <div className="mt-3">
               <Metric
-                label="Completion rate"
-                description="Completed task occurrences divided by task occurrences due."
+                label="Completion rate"                 description="Completed work occurrences divided by work occurrences due."
                 rate={displayedOwnScore?.completion_rate ?? null}
                 weight="50%"
                 icon={CheckCircle2}
               />
               <Metric
-                label="Consistency rate"
-                description="Days with a completed task divided by days with tasks due."
+                label="Consistency rate"                 description="Days with a completed work divided by days with works due."
                 rate={displayedOwnScore?.consistency_rate ?? null}
                 weight="30%"
                 icon={Target}

@@ -56,28 +56,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!supabase) return;
 
     let active = true;
-    supabase.auth
-      .getSession()
-      .then(({ data, error }) => {
-        if (!active) return;
-        if (error) {
-          setUser(null);
-          setAuthError(error.message);
-        } else {
-          setUser(data.session?.user ? mapSupabaseUser(data.session.user) : null);
-          setAuthError(null);
-        }
-        setAuthReady(true);
-      })
-      .catch((error: unknown) => {
-        if (!active) return;
-        setUser(null);
-        setAuthError(
-          error instanceof Error ? error.message : "Unable to verify your session."
-        );
-        setAuthReady(true);
-      });
-
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {

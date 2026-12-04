@@ -91,36 +91,47 @@ export default function NotificationsClientPage() {
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [markingAll, setMarkingAll] = React.useState(false);
+  const activeUserId = React.useRef(userId);
+  const refreshRequest = React.useRef<{
+    userId: string;
+    promise: Promise<void>;
+  } | null>(null);
 
-  const refresh = React.useCallback(async () => {
-    if (!userId) return;
-    const [data, unreadCount, requestIds] = await Promise.all([
+  React.useEffect(() => {
+    activeUserId.current = userId;
+  }, [userId]);
+
+  const refresh = React.useCallback(() => {
+    if (!userId) return Promise.resolve();
+    if (refreshRequest.current?.userId === userId) {
+      return refreshRequest.current.promise;
+    }
+
+    const request = Promise.all([
       loadNotifications(userId),
-      loadUnreadNotificationCount(userId),
       loadPendingFriendRequestIds(userId),
-    ]);
-    setNotifications(data);
-    setPendingRequestIds(new Set(requestIds));
-    publishUnreadNotificationCount(unreadCount);
-    setLoadError(null);
+    ])
+      .then(([data, requestIds]) => {
+        if (activeUserId.current !== userId) return;
+        setNotifications(data);
+        setPendingRequestIds(new Set(requestIds));
+        setLoadError(null);
+      });
+    refreshRequest.current = { userId, promise: request };
+    const clearRequest = () => {
+      if (refreshRequest.current?.promise === request) {
+        refreshRequest.current = null;
+      }
+    };
+    void request.then(clearRequest, clearRequest);
+    return request;
   }, [userId]);
 
   React.useEffect(() => {
     let active = true;
     if (!userId) return;
 
-    Promise.all([
-      loadNotifications(userId),
-      loadUnreadNotificationCount(userId),
-      loadPendingFriendRequestIds(userId),
-    ])
-      .then(([data, unreadCount, requestIds]) => {
-        if (!active) return;
-        setNotifications(data);
-        setPendingRequestIds(new Set(requestIds));
-        publishUnreadNotificationCount(unreadCount);
-        setLoadError(null);
-      })
+    refresh()
       .catch((error: unknown) => {
         if (active) setLoadError(errorMessage(error));
       })
@@ -131,7 +142,7 @@ export default function NotificationsClientPage() {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, refresh]);
 
   React.useEffect(() => {
     if (!userId) return;

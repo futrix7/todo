@@ -1,7 +1,7 @@
-import TasksClientPage from "./tasks-client-page";
+import SimpleTasksClientPage from "./simple-tasks-client-page";
 
 export const instant = false;
 
 export default function TasksPage() {
-  return <TasksClientPage />;
+  return <SimpleTasksClientPage />;
 }

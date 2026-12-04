@@ -1,6 +1,7 @@
--- Realistic activity seed for the existing hdmani97@gmail.com Supabase Auth user.
--- Run schema.sql and challenge-seed.sql first.
+-- Seeds activity only for the existing hdmani97@gmail.com Supabase Auth user.
+-- Requires schema.sql and challenge-seed.sql to have already been applied.
 -- The account must already exist and be confirmed in Supabase Auth.
+-- Adds recurring routines, busy calendar days, and varied upcoming tasks.
 
 begin;
 
@@ -32,6 +33,37 @@ select
   md5(owner_id::text || ':demo-work-group')::uuid as work_group_id,
   md5(owner_id::text || ':demo-personal-group')::uuid as personal_group_id
 from pg_temp.demo_seed_users;
+
+-- Remove this seed's old demo challenge only for the target account.
+delete from public.challenge_checkins as checkin
+using pg_temp.demo_seed_users as account
+where checkin.challenge_id = 'demo-14-day-focus'
+  and checkin.user_id = account.owner_id;
+
+delete from public.challenge_participants as participant
+using pg_temp.demo_seed_users as account
+where participant.challenge_id = 'demo-14-day-focus'
+  and participant.user_id = account.owner_id;
+
+delete from public.task_completions as completion
+using pg_temp.demo_seed_users as account
+where completion.task_id = 'challenge-demo-14-day-focus'
+  and completion.user_id = account.owner_id;
+
+delete from public.tasks as task
+using pg_temp.demo_seed_users as account
+where task.user_id = account.owner_id
+  and task.id = 'challenge-demo-14-day-focus';
+
+delete from public.challenge_catalog as challenge
+using pg_temp.demo_seed_users as account
+where challenge.id = 'demo-14-day-focus'
+  and challenge.creator_id = account.owner_id
+  and not exists (
+    select 1
+    from public.challenge_participants as participant
+    where participant.challenge_id = challenge.id
+  );
 
 do $$
 declare
@@ -112,6 +144,81 @@ with samples (
       'demo-pay-bill', 'Pay electricity bill', 'One-time task with a due date.',
       'personal', 'high', 'Home', 'none', 2,
       null::text, null::text, null::integer, true, false, 5, 0, 0
+    ),
+    (
+      'demo-stretch', 'Morning stretch', 'Ten minutes to loosen up before work.',
+      'personal', 'medium', 'Wellness', 'daily', null::integer,
+      '07:15', '07:25', 10, true, true, 30, 12, 20
+    ),
+    (
+      'demo-language-practice', 'Practice Spanish', 'Review a few phrases and learn something new.',
+      'personal', 'low', 'Learning', 'daily', null::integer,
+      '19:00', '19:20', 20, false, true, 20, 7, 10
+    ),
+    (
+      'demo-team-standup', 'Team stand-up', 'Share progress and flag anything that is blocked.',
+      'work', 'high', 'Work', 'weekdays', null::integer,
+      '09:30', '09:45', 15, true, true, 30, 0, 0
+    ),
+    (
+      'demo-inbox-triage', 'Triage the inbox', 'Sort new messages and flag the ones that need a reply.',
+      'work', 'medium', 'Work', 'weekdays', null::integer,
+      '10:00', '10:20', 20, false, false, 14, 0, 0
+    ),
+    (
+      'demo-water-plants', 'Water the plants', 'Check the soil before watering.',
+      'personal', 'low', 'Home', 'weekly', null::integer,
+      '07:45', '08:00', 15, false, true, 7, 4, 8
+    ),
+    (
+      'demo-design-review', 'Review the latest designs', 'Leave clear feedback on the current design draft.',
+      'work', 'high', 'Work', 'weekly', null::integer,
+      '13:30', '14:00', 30, true, false, 14, 0, 0
+    ),
+    (
+      'demo-monthly-cleanup', 'Clean up project files', 'Archive old documents and organize the shared folder.',
+      'work', 'medium', 'Work', 'monthly', null::integer,
+      '16:00', '16:30', 30, false, false, 0, 0, 0
+    ),
+    (
+      'demo-review-notes', 'Review meeting notes', 'Pull out decisions and follow-up actions.',
+      'work', 'medium', 'Work', 'none', 0,
+      '11:00', '11:20', 20, false, true, 1, 0, 0
+    ),
+    (
+      'demo-prepare-meeting', 'Prepare the project meeting', 'Collect the agenda and the latest progress notes.',
+      'work', 'high', 'Work', 'none', 0,
+      '14:30', '15:00', 30, true, false, 2, 0, 0
+    ),
+    (
+      'demo-client-followup', 'Send the client follow-up', 'Share the agreed next steps after the call.',
+      'work', 'high', 'Work', 'none', 0,
+      '15:30', '15:45', 15, true, false, 1, 0, 0
+    ),
+    (
+      'demo-submit-expenses', 'Submit expense receipts', 'Add receipts and send the monthly expense report.',
+      'work', 'medium', 'Work', 'none', 1,
+      '09:00', '09:20', 20, true, false, 1, 0, 0
+    ),
+    (
+      'demo-grocery-run', 'Pick up groceries', 'Get the items on the shared shopping list.',
+      'personal', 'medium', 'Home', 'none', 2,
+      '17:00', '18:00', 60, false, false, 1, 0, 0
+    ),
+    (
+      'demo-project-outline', 'Draft the project outline', 'Write down the scope, milestones, and open questions.',
+      'work', 'high', 'Work', 'none', 5,
+      '13:00', '14:00', 60, true, false, 2, 0, 0
+    ),
+    (
+      'demo-book-maintenance', 'Book a home maintenance visit', 'Choose a time and confirm the appointment.',
+      'personal', 'low', 'Home', 'none', 9,
+      '08:00', '08:30', 30, false, false, 1, 0, 0
+    ),
+    (
+      'demo-renew-domain', 'Renew the project domain', 'Check the renewal details before confirming.',
+      'work', 'medium', 'Work', 'none', 14,
+      '12:00', '12:15', 15, true, false, 3, 0, 0
     )
 ),
 task_rows as (
@@ -211,6 +318,58 @@ with completion_rows as (
   select
     account.user_id,
     'demo-send-update'::text,
+    current_date
+  from pg_temp.demo_seed_accounts as account
+  union all
+  select
+    account.user_id,
+    'demo-stretch'::text,
+    day::date
+  from pg_temp.demo_seed_accounts as account
+  cross join generate_series(
+    current_date - 13,
+    current_date,
+    interval '1 day'
+  ) as days(day)
+  union all
+  select
+    account.user_id,
+    'demo-language-practice'::text,
+    day::date
+  from pg_temp.demo_seed_accounts as account
+  cross join generate_series(
+    current_date - 6,
+    current_date,
+    interval '1 day'
+  ) as days(day)
+  union all
+  select
+    account.user_id,
+    'demo-team-standup'::text,
+    day::date
+  from pg_temp.demo_seed_accounts as account
+  cross join generate_series(
+    current_date - 13,
+    current_date,
+    interval '1 day'
+  ) as days(day)
+  where extract(isodow from day) between 1 and 5
+  union all
+  select
+    account.user_id,
+    'demo-water-plants'::text,
+    day::date
+  from pg_temp.demo_seed_accounts as account
+  cross join generate_series(
+    current_date - 28,
+    current_date,
+    interval '1 day'
+  ) as days(day)
+  where extract(isodow from day) = extract(isodow from current_date)
+  union all
+  select
+    account.user_id,
+    'demo-review-notes'::text,
     current_date
   from pg_temp.demo_seed_accounts as account
 )
@@ -485,33 +644,6 @@ set value = excluded.value,
     status = excluded.status,
     logged_at = excluded.logged_at;
 
-insert into public.challenge_catalog (
-  id,
-  name,
-  category,
-  target_days,
-  description,
-  is_active,
-  creator_id
-)
-select
-  'demo-14-day-focus',
-  '14-Day Focus Routine',
-  'Productivity',
-  14,
-  'Complete one focused work session each day for two weeks.',
-  true,
-  owner_id
-from pg_temp.demo_seed_users
-where true
-on conflict (id) do update
-set name = excluded.name,
-    category = excluded.category,
-    target_days = excluded.target_days,
-    description = excluded.description,
-    is_active = excluded.is_active,
-    creator_id = excluded.creator_id;
-
 with sample_participants (challenge_id, user_id, joined_on) as (
   select 'meditation', owner_id, current_date - 20
   from pg_temp.demo_seed_users
@@ -520,9 +652,6 @@ with sample_participants (challenge_id, user_id, joined_on) as (
   from pg_temp.demo_seed_users
   union all
   select 'no-spend-month', owner_id, current_date - 10
-  from pg_temp.demo_seed_users
-  union all
-  select 'demo-14-day-focus', owner_id, current_date - 4
   from pg_temp.demo_seed_users
 )
 insert into public.challenge_participants (challenge_id, user_id, joined_on)
@@ -546,11 +675,11 @@ cross join lateral generate_series(
   interval '1 day'
 ) as days(day)
 where participant.challenge_id in (
-  'meditation', 'deep-work', 'no-spend-month', 'demo-14-day-focus'
+  'meditation', 'deep-work', 'no-spend-month'
 )
 on conflict (challenge_id, user_id, completed_on) do nothing;
 
--- The app creates one daily task for each joined challenge.
+-- The app creates one daily work for each joined challenge.
 insert into public.tasks (user_id, id, data, updated_at)
 select
   participant.user_id,
@@ -579,7 +708,7 @@ join public.challenge_catalog as challenge
 join pg_temp.demo_seed_accounts as account
   on account.user_id = participant.user_id
 where participant.challenge_id in (
-  'meditation', 'deep-work', 'no-spend-month', 'demo-14-day-focus'
+  'meditation', 'deep-work', 'no-spend-month'
 )
 on conflict (user_id, id) do nothing;
 
@@ -594,7 +723,7 @@ from public.challenge_checkins as checkin
 join pg_temp.demo_seed_accounts as account
   on account.user_id = checkin.user_id
 where checkin.challenge_id in (
-  'meditation', 'deep-work', 'no-spend-month', 'demo-14-day-focus'
+  'meditation', 'deep-work', 'no-spend-month'
 )
 on conflict (user_id, task_id, completed_on) do update
 set completed_at = excluded.completed_at;

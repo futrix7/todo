@@ -27,10 +27,10 @@ export const metadata: Metadata = {
     template: "%s | Taskito",
   },
   description:
-    "Taskito helps you plan tasks, build habits, and reflect on your progress in one calm workspace.",
+    "Workito helps you plan works, build habits, and reflect on your progress in one calm workspace.",
   applicationName: "Taskito",
   keywords: [
-    "task manager",
+    "work manager",
     "habit tracker",
     "daily checklist",
     "self improvement planner",

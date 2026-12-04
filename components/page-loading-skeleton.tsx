@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 import { Skeleton } from "@/components/ui/skeleton";
 
 type SkeletonVariant =
@@ -30,6 +32,27 @@ export function PageLoadingSkeleton({
         aria-label={label}
       >
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden px-1 pt-0 pb-2 sm:px-2 sm:gap-4 lg:gap-6 lg:py-4 lg:pl-2 lg:pr-5">
+          <div className="flex shrink-0 flex-col items-center gap-2 py-3 text-center sm:py-4">
+            <Image
+              src="/taskito-logo.svg"
+              alt="Taskito"
+              width={121}
+              height={40}
+              priority
+              className="h-10 w-auto dark:hidden"
+            />
+            <Image
+              src="/taskito-logo-white.svg"
+              alt="Taskito"
+              width={121}
+              height={40}
+              priority
+              className="hidden h-10 w-auto dark:block"
+            />
+            <p className="text-xs text-muted-foreground sm:text-sm">
+              Small, consistent actions make progress easier to see.
+            </p>
+          </div>
           <div className="flex flex-col gap-2 sm:gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="space-y-2">

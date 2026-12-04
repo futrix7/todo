@@ -31,7 +31,7 @@ import { CATEGORIES, DURATIONS, REPEATS } from "@/lib/task-options";
 import { dateKey, minutesBetweenTimes } from "@/lib/date-utils";
 import type { Priority, Repeat, Task, TaskGroup } from "@/lib/types";
 
-export interface TaskFormValues {
+export interface WorkFormValues {
   title: string;
   notes?: string;
   groupId: string;
@@ -44,9 +44,12 @@ export interface TaskFormValues {
   repeat: Repeat;
   reminder: boolean;
   streakEnabled: boolean;
+  addToCalendar: boolean;
 }
 
-const EMPTY_FORM: TaskFormValues = {
+export type TaskFormValues = WorkFormValues;
+
+const EMPTY_FORM: WorkFormValues = {
   title: "",
   notes: "",
   groupId: "",
@@ -59,27 +62,29 @@ const EMPTY_FORM: TaskFormValues = {
   repeat: "none",
   reminder: false,
   streakEnabled: false,
+  addToCalendar: false,
 };
 
-function formFromTask(task: Task): TaskFormValues {
+function formFromTask(work: Task): WorkFormValues {
   return {
-    title: task.title,
-    notes: task.notes ?? "",
-    groupId: task.groupId ?? "",
-    priority: task.priority,
-    category: task.category,
-    dueDate: task.dueDate ?? "",
-    startTime: task.startTime ?? "",
-    endTime: task.endTime ?? "",
-    duration: task.duration ?? 30,
-    repeat: task.repeat,
-    reminder: task.reminder,
-    streakEnabled: task.streakEnabled,
+    title: work.title,
+    notes: work.notes ?? "",
+    groupId: work.groupId ?? "",
+    priority: work.priority,
+    category: work.category,
+    dueDate: work.dueDate ?? "",
+    startTime: work.startTime ?? "",
+    endTime: work.endTime ?? "",
+    duration: work.duration ?? 30,
+    repeat: work.repeat,
+    reminder: work.reminder,
+    streakEnabled: work.streakEnabled,
+    addToCalendar: work.addToCalendar ?? false,
   };
 }
 
 export function taskFromForm(
-  form: TaskFormValues,
+  form: WorkFormValues,
   existing?: Task
 ): Task {
   const scheduledMinutes = minutesBetweenTimes(form.startTime, form.endTime);
@@ -98,6 +103,7 @@ export function taskFromForm(
     repeat: form.repeat,
     reminder: form.reminder,
     streakEnabled: form.streakEnabled,
+    addToCalendar: form.addToCalendar,
     currentStreak: existing?.currentStreak ?? 0,
     longestStreak: existing?.longestStreak ?? 0,
     lastCompletedOn: existing?.lastCompletedOn,
@@ -110,6 +116,9 @@ function TaskForm({
   groups,
   defaultGroupId,
   defaultDueDate,
+  defaultStartTime,
+  defaultEndTime,
+  defaultAddToCalendar,
   autoFocusTitle,
   onSave,
   onCancel,
@@ -118,20 +127,26 @@ function TaskForm({
   groups: TaskGroup[];
   defaultGroupId?: string;
   defaultDueDate?: string;
+  defaultStartTime?: string;
+  defaultEndTime?: string;
+  defaultAddToCalendar?: boolean;
   autoFocusTitle?: boolean;
-  onSave: (form: TaskFormValues) => void;
+  onSave: (form: WorkFormValues) => void;
   onCancel: () => void;
 }) {
   const isEditing = Boolean(task);
   const titleInputRef = React.useRef<HTMLInputElement>(null);
   const [tab, setTab] = React.useState<"simple" | "advanced">("simple");
-  const [form, setForm] = React.useState<TaskFormValues>(() =>
+  const [form, setForm] = React.useState<WorkFormValues>(() =>
     task
       ? formFromTask(task)
       : {
           ...EMPTY_FORM,
           groupId: defaultGroupId ?? "",
           dueDate: defaultDueDate ?? "",
+          startTime: defaultStartTime ?? "",
+          endTime: defaultEndTime ?? "",
+          addToCalendar: defaultAddToCalendar ?? false,
         }
   );
   const scheduledMinutes = minutesBetweenTimes(form.startTime, form.endTime);
@@ -144,9 +159,9 @@ function TaskForm({
     return () => window.cancelAnimationFrame(frame);
   }, [autoFocusTitle]);
 
-  const set = <K extends keyof TaskFormValues>(
+  const set = <K extends keyof WorkFormValues>(
     key: K,
-    value: TaskFormValues[K]
+    value: WorkFormValues[K]
   ) => setForm((previous) => ({ ...previous, [key]: value }));
 
   function submit(event: React.FormEvent) {
@@ -208,6 +223,16 @@ function TaskForm({
       className="flex min-h-0 flex-1 flex-col"
     >
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="task-title">Title</Label>
+          <Input
+            id="task-title"
+            ref={titleInputRef}
+            value={form.title}
+            onChange={(event) => set("title", event.target.value)}
+            autoComplete="off"
+          />
+        </div>
         <Tabs value={tab} onValueChange={(value) => setTab(value as "simple" | "advanced")}>
           <TabsList variant="line" className="w-full">
             <TabsTrigger value="simple" className="flex-1">
@@ -219,16 +244,6 @@ function TaskForm({
           </TabsList>
 
           <TabsContent value="simple" className="flex flex-col gap-3 pt-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="task-title">Title</Label>
-              <Input
-                id="task-title"
-                ref={titleInputRef}
-                value={form.title}
-                onChange={(event) => set("title", event.target.value)}
-                autoComplete="off"
-              />
-            </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="task-notes">Notes</Label>
               <Textarea
@@ -242,16 +257,6 @@ function TaskForm({
           </TabsContent>
 
           <TabsContent value="advanced" className="flex flex-col gap-3 pt-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="task-title-adv">Title</Label>
-              <Input
-                id="task-title-adv"
-                value={form.title}
-                onChange={(event) => set("title", event.target.value)}
-                autoComplete="off"
-              />
-            </div>
-
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="task-date">Due date</Label>
@@ -471,6 +476,9 @@ export function TaskEditorDialog({
   groups,
   defaultGroupId,
   defaultDueDate,
+  defaultStartTime,
+  defaultEndTime,
+  defaultAddToCalendar,
   onSave,
 }: {
   open: boolean;
@@ -479,7 +487,10 @@ export function TaskEditorDialog({
   groups: TaskGroup[];
   defaultGroupId?: string;
   defaultDueDate?: string;
-  onSave: (form: TaskFormValues) => void;
+  defaultStartTime?: string;
+  defaultEndTime?: string;
+  defaultAddToCalendar?: boolean;
+  onSave: (form: WorkFormValues) => void;
 }) {
   const [closingTask, setClosingTask] = React.useState(task);
   const [formResetKey, setFormResetKey] = React.useState(0);
@@ -501,12 +512,15 @@ export function TaskEditorDialog({
   const editorForm = (
     <TaskForm
       key={
-        `${displayedTask?.id ?? "new"}-${defaultGroupId ?? "none"}-${defaultDueDate ?? "undated"}-${formResetKey}`
+        `${displayedTask?.id ?? "new"}-${defaultGroupId ?? "none"}-${defaultDueDate ?? "undated"}-${defaultStartTime ?? "untimed"}-${defaultEndTime ?? "no-end"}-${defaultAddToCalendar ?? false}-${formResetKey}`
       }
       task={displayedTask}
       groups={groups}
       defaultGroupId={defaultGroupId}
       defaultDueDate={defaultDueDate}
+      defaultStartTime={defaultStartTime}
+      defaultEndTime={defaultEndTime}
+      defaultAddToCalendar={defaultAddToCalendar}
       autoFocusTitle={!isMobile}
       onSave={(values) => {
         setClosingTask(displayedTask);

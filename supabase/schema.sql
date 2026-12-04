@@ -3,6 +3,9 @@
 
 begin;
 
+-- Remove the retired standalone-event table and any rows it contains.
+drop table if exists public.calendar_items;
+
 -- Tasks, completion history, and daily check-ins.
 create table if not exists public.tasks (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -30,6 +33,71 @@ drop policy if exists "Users can delete their own tasks" on public.tasks;
 create policy "Users can delete their own tasks"
   on public.tasks for delete to authenticated
   using (auth.uid() = user_id);
+
+create table if not exists public.simple_tasks (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  id text not null,
+  title text not null check (length(btrim(title)) between 1 and 160),
+  completed boolean not null default false,
+  priority text not null default 'medium'
+    check (priority in ('low', 'medium', 'high')),
+  notes text,
+  category text not null default '',
+  due_date date,
+  start_time time,
+  end_time time,
+  duration integer check (duration is null or duration > 0),
+  repeat text not null default 'none'
+    check (repeat in ('none', 'daily', 'weekdays', 'weekly', 'monthly')),
+  reminder boolean not null default false,
+  streak_enabled boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+
+alter table public.simple_tasks
+  add column if not exists priority text not null default 'medium'
+    check (priority in ('low', 'medium', 'high'));
+alter table public.simple_tasks add column if not exists notes text; alter table public.simple_tasks add column if not exists add_to_calendar boolean not null default false; create table if not exists public.simple_task_completions (user_id uuid not null, task_id text not null, completed_on date not null, completed_at timestamptz not null default now(), primary key (user_id, task_id, completed_on), foreign key (user_id, task_id) references public.simple_tasks (user_id, id) on delete cascade); alter table public.simple_task_completions enable row level security; drop policy if exists "Users can manage their own simple task completions" on public.simple_task_completions; create policy "Users can manage their own simple task completions" on public.simple_task_completions for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id); revoke all on public.simple_task_completions from public, anon, authenticated; grant select, insert, update, delete on public.simple_task_completions to authenticated;
+alter table public.simple_tasks
+  add column if not exists category text not null default '';
+alter table public.simple_tasks add column if not exists due_date date;
+alter table public.simple_tasks add column if not exists start_time time;
+alter table public.simple_tasks add column if not exists end_time time;
+alter table public.simple_tasks
+  add column if not exists duration integer
+    check (duration is null or duration > 0);
+alter table public.simple_tasks
+  add column if not exists repeat text not null default 'none'
+    check (repeat in ('none', 'daily', 'weekdays', 'weekly', 'monthly'));
+alter table public.simple_tasks
+  add column if not exists reminder boolean not null default false;
+alter table public.simple_tasks
+  add column if not exists streak_enabled boolean not null default false;
+
+alter table public.simple_tasks enable row level security;
+drop policy if exists "Users can read their own simple tasks" on public.simple_tasks;
+create policy "Users can read their own simple tasks"
+  on public.simple_tasks for select to authenticated
+  using (auth.uid() = user_id);
+drop policy if exists "Users can create their own simple tasks" on public.simple_tasks;
+create policy "Users can create their own simple tasks"
+  on public.simple_tasks for insert to authenticated
+  with check (auth.uid() = user_id);
+drop policy if exists "Users can update their own simple tasks" on public.simple_tasks;
+create policy "Users can update their own simple tasks"
+  on public.simple_tasks for update to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+drop policy if exists "Users can delete their own simple tasks" on public.simple_tasks;
+create policy "Users can delete their own simple tasks"
+  on public.simple_tasks for delete to authenticated
+  using (auth.uid() = user_id);
+
+revoke all on public.simple_tasks from public, anon, authenticated;
+grant select, insert, update, delete
+  on public.simple_tasks to authenticated;
 
 create table if not exists public.task_completions (
   user_id uuid not null,
@@ -157,9 +225,9 @@ grant select, insert, update, delete
   on public.habits, public.habit_logs to authenticated;
 
 alter table public.task_completions enable row level security;
-drop policy if exists "Users can read their own task completions"
+drop policy if exists "Users can read their own work completions"
   on public.task_completions;
-create policy "Users can read their own task completions"
+create policy "Users can read their own work completions"
   on public.task_completions for select to authenticated
   using (auth.uid() = user_id);
 drop policy if exists "Users can record their own task completions"
@@ -167,15 +235,15 @@ drop policy if exists "Users can record their own task completions"
 create policy "Users can record their own task completions"
   on public.task_completions for insert to authenticated
   with check (auth.uid() = user_id);
-drop policy if exists "Users can update their own task completions"
+drop policy if exists "Users can update their own work completions"
   on public.task_completions;
-create policy "Users can update their own task completions"
+create policy "Users can update their own work completions"
   on public.task_completions for update to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
-drop policy if exists "Users can delete their own task completions"
+drop policy if exists "Users can delete their own work completions"
   on public.task_completions;
-create policy "Users can delete their own task completions"
+create policy "Users can delete their own work completions"
   on public.task_completions for delete to authenticated
   using (auth.uid() = user_id);
 
@@ -187,6 +255,9 @@ create table if not exists public.day_entries (
   updated_at timestamptz not null default now(),
   primary key (user_id, id)
 );
+
+create index if not exists day_entries_user_date
+  on public.day_entries (user_id, (data ->> 'date'));
 
 alter table public.day_entries enable row level security;
 drop policy if exists "Users can read their own day entries"
@@ -690,7 +761,7 @@ $$;
 revoke all on function public.refresh_profile_streak_stats(uuid)
   from public, anon, authenticated;
 
-create or replace function public.sync_profile_streak_stats()
+create or replace function public.sync_work_streak_stats()
 returns trigger
 language plpgsql
 security definer
@@ -706,11 +777,11 @@ begin
 end;
 $$;
 
-drop trigger if exists on_task_completion_streak_sync
+drop trigger if exists on_work_completion_streak_sync
   on public.task_completions;
-create trigger on_task_completion_streak_sync
+create trigger on_work_completion_streak_sync
   after insert or update or delete on public.task_completions
-  for each row execute function public.sync_profile_streak_stats();
+  for each row execute function public.sync_work_streak_stats();
 
 do $$
 declare
@@ -723,7 +794,7 @@ begin
 end;
 $$;
 
--- Private, user-owned task groups.
+-- Private, user-owned work groups.
 create table if not exists public.task_groups (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -737,31 +808,31 @@ alter table public.task_groups
 create unique index if not exists task_groups_user_name_unique
   on public.task_groups (user_id, lower(name));
 alter table public.task_groups enable row level security;
-drop policy if exists "Users can view their own task groups"
+drop policy if exists "Users can view their own work groups"
   on public.task_groups;
-create policy "Users can view their own task groups"
+create policy "Users can view their own work groups"
   on public.task_groups for select to authenticated
   using (auth.uid() = user_id);
-drop policy if exists "Users can create their own task groups"
+drop policy if exists "Users can create their own work groups"
   on public.task_groups;
-create policy "Users can create their own task groups"
+create policy "Users can create their own work groups"
   on public.task_groups for insert to authenticated
   with check (auth.uid() = user_id);
-drop policy if exists "Users can update their own task groups"
+drop policy if exists "Users can update their own work groups"
   on public.task_groups;
-create policy "Users can update their own task groups"
+create policy "Users can update their own work groups"
   on public.task_groups for update to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
-drop policy if exists "Users can delete their own task groups"
+drop policy if exists "Users can delete their own work groups"
   on public.task_groups;
-create policy "Users can delete their own task groups"
+create policy "Users can delete their own work groups"
   on public.task_groups for delete to authenticated
   using (auth.uid() = user_id);
 revoke all on public.task_groups from public, anon, authenticated;
 grant select, insert, update, delete on public.task_groups to authenticated;
 
-create or replace function public.remove_task_group(p_group_id uuid)
+create or replace function public.remove_work_group(p_group_id uuid)
 returns void
 language plpgsql
 security definer
@@ -794,8 +865,8 @@ begin
     and user_id = current_user_id;
 end;
 $$;
-revoke all on function public.remove_task_group(uuid) from public, anon, authenticated;
-grant execute on function public.remove_task_group(uuid) to authenticated;
+revoke all on function public.remove_work_group(uuid) from public, anon, authenticated;
+grant execute on function public.remove_work_group(uuid) to authenticated;
 
 alter table public.task_groups
   drop constraint if exists task_groups_icon_valid;
@@ -1434,42 +1505,24 @@ grant execute on function public.get_global_leaderboard_scores()
 -- Account data reset. Child rows are removed by their foreign-key cascades.
 create or replace function public.clear_my_app_data(p_confirmation text)
 returns void
-language plpgsql
-security definer
+language plpgsql security definer
 set search_path = public, pg_temp
 as $$
-declare
-  current_user_id uuid := auth.uid();
+declare current_user_id uuid := auth.uid();
 begin
-  if current_user_id is null then
-    raise exception 'You must be signed in to clear app data.'
-      using errcode = '42501';
-  end if;
-  if p_confirmation is distinct from 'DELETE' then
-    raise exception 'Confirmation must be DELETE.'
-      using errcode = '22023';
-  end if;
+  if current_user_id is null then raise exception 'You must be signed in to clear app data.' using errcode = '42501'; end if;
+  if p_confirmation is distinct from 'DELETE' then raise exception 'Confirmation must be DELETE.' using errcode = '22023'; end if;
 
-  delete from public.challenge_participants
-  where user_id = current_user_id;
-  delete from public.notifications
-  where recipient_id = current_user_id;
-  delete from public.friend_requests
-  where requester_id = current_user_id or recipient_id = current_user_id;
-  delete from public.habits
-  where user_id = current_user_id;
-  delete from public.tasks
-  where user_id = current_user_id;
-  delete from public.task_groups
-  where user_id = current_user_id;
-  delete from public.day_entries
-  where user_id = current_user_id;
+  delete from public.challenge_participants where user_id = current_user_id;
+  delete from public.notifications where recipient_id = current_user_id;
+  delete from public.friend_requests where requester_id = current_user_id or recipient_id = current_user_id;
+  delete from public.habits where user_id = current_user_id;
+  delete from public.tasks where user_id = current_user_id;
+  delete from public.task_groups where user_id = current_user_id;
+  delete from public.day_entries where user_id = current_user_id;
 end;
 $$;
-revoke all on function public.clear_my_app_data(text)
-  from public, anon, authenticated;
-grant execute on function public.clear_my_app_data(text)
-  to authenticated;
+revoke all on function public.clear_my_app_data(text) from public, anon, authenticated;
+grant execute on function public.clear_my_app_data(text) to authenticated;
 
-notify pgrst, 'reload schema';
-commit;
+notify pgrst, 'reload schema'; commit;

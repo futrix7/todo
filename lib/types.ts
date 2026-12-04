@@ -21,12 +21,32 @@ export interface Task {
   repeat: Repeat;
   reminder: boolean;
   streakEnabled: boolean;
+  addToCalendar?: boolean;
   currentStreak: number;
   longestStreak: number;
   /** yyyy-MM-dd of the last day this task was completed */
   lastCompletedOn?: string;
   /** yyyy-MM-dd */
   createdAt: string;
+}
+
+export interface SimpleTask {
+  id: string;
+  title: string;
+  completed: boolean;
+  priority: Priority;
+  notes?: string;
+  category: string;
+  dueDate?: string;
+  startTime?: string;
+  endTime?: string;
+  duration?: number;
+  repeat: Repeat;
+  reminder: boolean;
+  streakEnabled: boolean;
+  addToCalendar?: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface TaskGroup {

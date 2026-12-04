@@ -10,6 +10,16 @@ export interface SocialProfile {
   last_activity_on: string | null;
 }
 
+export type FriendProfileSummary = Pick<
+  SocialProfile,
+  | "user_id"
+  | "display_name"
+  | "username"
+  | "current_streak"
+  | "longest_streak"
+  | "last_activity_on"
+>;
+
 export interface OwnUsername {
   username: string;
   username_locked: boolean;
@@ -24,7 +34,7 @@ export interface FriendRequest {
 }
 
 export interface FriendRequestWithProfile extends FriendRequest {
-  profile: SocialProfile;
+  profile: FriendProfileSummary;
 }
 
 export interface SocialNotification {
@@ -43,6 +53,8 @@ export type UserReportReason =
   | "inappropriate_content"
   | "impersonation"
   | "other";
+
+const unreadNotificationCountRequests = new Map<string, Promise<number>>();
 
 export interface FriendLeaderboardScore {
   user_id: string;
@@ -141,6 +153,28 @@ async function loadProfiles(userIds: string[]) {
   return new Map(data.map((profile) => [profile.user_id, profile]));
 }
 
+async function loadFriendProfiles(userIds: string[]) {
+  const profiles = new Map<string, FriendProfileSummary>();
+  const batchSize = 100;
+
+  for (let index = 0; index < userIds.length; index += batchSize) {
+    const { data, error } = await getClient()
+      .from("profiles")
+      .select(
+        "user_id,display_name,username,current_streak,longest_streak,last_activity_on"
+      )
+      .in("user_id", userIds.slice(index, index + batchSize))
+      .returns<FriendProfileSummary[]>();
+    if (error) throw error;
+
+    for (const profile of data) {
+      profiles.set(profile.user_id, profile);
+    }
+  }
+
+  return profiles;
+}
+
 export async function searchProfiles(userId: string, search: string) {
   const term = search.trim().replace(/[%_]/g, "").slice(0, 40);
   if (term.length < 2) return [];
@@ -206,18 +240,41 @@ export async function loadSuggestedProfiles(userId: string) {
   return data;
 }
 
-export async function loadFriendOverview(userId: string) {
-  const { data: requests, error } = await getClient()
-    .from("friend_requests")
-    .select("id,requester_id,recipient_id,status,created_at")
-    .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`)
-    .order("created_at", { ascending: false })
-    .returns<FriendRequest[]>();
-  if (error) throw error;
+export async function loadFriendOverview(
+  userId: string,
+  options: { includePendingRequests?: boolean } = {}
+) {
+  const includePendingRequests = options.includePendingRequests ?? true;
+  const requests: FriendRequest[] = [];
+  const pageSize = 200;
 
-  const profiles = await loadProfiles(
+  for (let offset = 0; ; offset += pageSize) {
+    let query = getClient()
+      .from("friend_requests")
+      .select("id,requester_id,recipient_id,status,created_at")
+      .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`);
+    if (includePendingRequests) {
+      query = query.in("status", ["pending", "accepted"]);
+    } else {
+      query = query.eq("status", "accepted");
+    }
+
+    const { data, error } = await query
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + pageSize - 1)
+      .returns<FriendRequest[]>();
+    if (error) throw error;
+    requests.push(...data);
+    if (data.length < pageSize) break;
+  }
+
+  const activeRequests = [
+    ...new Map(requests.map((request) => [request.id, request])).values(),
+  ];
+  const profiles = await loadFriendProfiles(
     [...new Set(
-      requests.flatMap((request) => [
+      activeRequests.flatMap((request) => [
         request.requester_id,
         request.recipient_id,
       ])
@@ -233,18 +290,18 @@ export async function loadFriendOverview(userId: string) {
   };
 
   return {
-    friends: requests
+    friends: activeRequests
       .filter((request) => request.status === "accepted")
       .map(withProfile)
       .filter((request): request is FriendRequestWithProfile => request !== null),
-    incoming: requests
+    incoming: activeRequests
       .filter(
         (request) =>
           request.status === "pending" && request.recipient_id === userId
       )
       .map(withProfile)
       .filter((request): request is FriendRequestWithProfile => request !== null),
-    outgoing: requests
+    outgoing: activeRequests
       .filter(
         (request) =>
           request.status === "pending" && request.requester_id === userId
@@ -252,6 +309,42 @@ export async function loadFriendOverview(userId: string) {
       .map(withProfile)
       .filter((request): request is FriendRequestWithProfile => request !== null),
   };
+}
+
+export async function loadFriendRelation(
+  userId: string,
+  otherUserId: string
+): Promise<"friend" | "incoming" | "outgoing" | "none"> {
+  const { data: requests, error } = await getClient()
+    .from("friend_requests")
+    .select("requester_id,recipient_id,status")
+    .or(
+      `and(requester_id.eq.${userId},recipient_id.eq.${otherUserId}),and(requester_id.eq.${otherUserId},recipient_id.eq.${userId})`
+    )
+    .in("status", ["pending", "accepted"])
+    .returns<
+      Pick<FriendRequest, "requester_id" | "recipient_id" | "status">[]
+    >();
+  if (error) throw error;
+
+  if (requests.some((request) => request.status === "accepted")) return "friend";
+  if (
+    requests.some(
+      (request) =>
+        request.status === "pending" && request.recipient_id === userId
+    )
+  ) {
+    return "incoming";
+  }
+  if (
+    requests.some(
+      (request) =>
+        request.status === "pending" && request.requester_id === userId
+    )
+  ) {
+    return "outgoing";
+  }
+  return "none";
 }
 
 export async function loadFriendLeaderboardScores() {
@@ -365,13 +458,27 @@ export async function loadNotifications(userId: string) {
 }
 
 export async function loadUnreadNotificationCount(userId: string) {
-  const { count, error } = await getClient()
-    .from("notifications")
-    .select("id", { count: "exact", head: true })
-    .eq("recipient_id", userId)
-    .is("read_at", null);
-  if (error) throw error;
-  return count ?? 0;
+  const pendingRequest = unreadNotificationCountRequests.get(userId);
+  if (pendingRequest) return pendingRequest;
+
+  const request = (async () => {
+    const { count, error } = await getClient()
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("recipient_id", userId)
+      .is("read_at", null);
+    if (error) throw error;
+    return count ?? 0;
+  })();
+
+  unreadNotificationCountRequests.set(userId, request);
+  try {
+    return await request;
+  } finally {
+    if (unreadNotificationCountRequests.get(userId) === request) {
+      unreadNotificationCountRequests.delete(userId);
+    }
+  }
 }
 
 export function publishUnreadNotificationCount(count: number) {

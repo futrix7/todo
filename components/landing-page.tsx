@@ -52,7 +52,7 @@ const FEATURES = [
   },
 ];
 
-const PREVIEW_TASKS = [
+const PREVIEW_WORKS = [
   { title: "Plan today's priorities", time: "9:00 AM", complete: true },
   { title: "Read for 20 minutes", time: "6:30 PM", complete: true },
   { title: "Evening reflection", time: "9:00 PM", complete: false },
@@ -132,32 +132,32 @@ function PreviewCard() {
             </div>
 
             <ul className="mt-4 divide-y">
-              {PREVIEW_TASKS.map((task) => (
+              {PREVIEW_WORKS.map((work) => (
                 <li
-                  key={task.title}
+                  key={work.title}
                   className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
                 >
                   <span
                     className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${
-                      task.complete
+                      work.complete
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-muted/30"
                     }`}
                     aria-hidden="true"
                   >
-                    {task.complete && <Check className="size-3" strokeWidth={3} />}
+                    {work.complete && <Check className="size-3" strokeWidth={3} />}
                   </span>
                   <span
                     className={`min-w-0 flex-1 truncate text-sm ${
-                      task.complete
+                      work.complete
                         ? "text-muted-foreground line-through"
                         : "font-medium"
                     }`}
                   >
-                    {task.title}
+                    {work.title}
                   </span>
                   <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                    {task.time}
+                    {work.time}
                   </span>
                 </li>
               ))}

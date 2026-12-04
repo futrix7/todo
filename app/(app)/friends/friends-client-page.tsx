@@ -34,6 +34,7 @@ import {
   submitUserReport,
   type FriendRequestWithProfile,
   type FriendLeaderboardScore,
+  type FriendProfileSummary,
   type SocialProfile,
   type UserReportReason,
 } from "@/lib/supabase/social-data";
@@ -102,7 +103,9 @@ function initials(name: string) {
     .join("");
 }
 
-function currentStreak(profile: SocialProfile) {
+function currentStreak(
+  profile: Pick<SocialProfile, "current_streak" | "last_activity_on">
+) {
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
   return profile.last_activity_on &&
@@ -137,12 +140,12 @@ function ProfileRow({
   profile,
   action,
 }: {
-  profile: SocialProfile;
+  profile: FriendProfileSummary & { bio?: string };
   action: React.ReactNode;
 }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Avatar size="lg" className="bg-primary/10 text-primary">
+      <Avatar size="sm" className="size-9 bg-primary/10 text-primary">
         <AvatarFallback>{initials(profile.display_name) || "U"}</AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1">
@@ -153,12 +156,12 @@ function ProfileRow({
             {profile.bio}
           </p>
         )}
-        <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          <Badge variant="secondary" className="gap-1">
+        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+          <Badge variant="secondary" className="h-5 gap-1 px-1.5 text-[10px]">
             <Flame className="size-3 text-primary" />
             {currentStreak(profile)} day streak
           </Badge>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-[10px] text-muted-foreground">
             Best: {profile.longest_streak} days
           </span>
         </div>
@@ -216,16 +219,16 @@ function MobileFriendCard({
   const streak = currentStreak(profile);
 
   return (
-    <li className="flex items-center rounded-2xl border border-border/70 bg-card pr-1 shadow-[0_1px_2px_rgb(0_0_0/0.03)]">
+    <li className="flex items-center rounded-xl border border-border/70 bg-card pr-1 shadow-[0_1px_2px_rgb(0_0_0/0.03)]">
       <Link
         href={`/friends/${profile.user_id}`}
         aria-label={`View ${profile.display_name}'s profile`}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-3 pr-1 transition-colors active:bg-muted/60"
+        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-2.5 pr-1 transition-colors active:bg-muted/60"
       >
         <span className="relative shrink-0">
           <Avatar
             size="lg"
-            className="size-12 bg-primary/10 text-base font-semibold text-primary"
+            className="size-10 bg-primary/10 text-sm font-semibold text-primary"
           >
             <AvatarFallback>{initials(profile.display_name) || "U"}</AvatarFallback>
           </Avatar>
@@ -300,8 +303,8 @@ function MobileFriendCard({
 
 function MobileFriendCardSkeleton() {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card p-3">
-      <Skeleton className="size-12 shrink-0 rounded-full" />
+    <div className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-card p-2.5">
+      <Skeleton className="size-10 shrink-0 rounded-full" />
       <div className="min-w-0 flex-1 space-y-2">
         <Skeleton className="h-4 w-32 max-w-full" />
         <Skeleton className="h-3 w-24 max-w-full" />
@@ -565,6 +568,7 @@ export default function FriendsClientPage() {
       action = (
         <Button
           size="sm"
+          className="h-9 rounded-xl px-3"
           disabled={!userId || busyId === profile.user_id}
           onClick={() => {
             if (!userId) return;
@@ -646,6 +650,7 @@ export default function FriendsClientPage() {
                     <>
                       <Button
                         size="icon-lg"
+                        className="size-10 rounded-xl"
                         aria-label={`Accept ${request.profile.display_name}'s request`}
                         title="Accept request"
                         disabled={busyId === request.id || !userId}
@@ -656,6 +661,7 @@ export default function FriendsClientPage() {
                       <Button
                         size="icon-sm"
                         variant="ghost"
+                        className="size-10 rounded-xl"
                         aria-label={`Decline ${request.profile.display_name}'s request`}
                         title="Decline request"
                         disabled={busyId === request.id || !userId}
@@ -686,6 +692,7 @@ export default function FriendsClientPage() {
                     <Button
                       size="icon-sm"
                       variant="ghost"
+                      className="size-10 rounded-xl"
                       aria-label={`Cancel request to ${request.profile.display_name}`}
                       title="Cancel request"
                       disabled={busyId === request.id}
@@ -1038,7 +1045,7 @@ export default function FriendsClientPage() {
                       )}
                     </div>
                     <div
-                      className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"
+                      className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted"
                       role="progressbar"
                       aria-label={`${participant.name} leaderboard score`}
                       aria-valuemin={0}
@@ -1147,53 +1154,56 @@ export default function FriendsClientPage() {
             ) : friends.length ? (
               <div className="divide-y">
                 {friends.map((friend) => (
-                  <div key={friend.id} className="py-4">
-                    <ProfileRow
-                      profile={friend.profile}
-                      action={
-                        <>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            nativeButton={false}
-                            render={
-                              <Link
-                                href={`/friends/${friend.profile.user_id}`}
-                                aria-label={`View ${friend.profile.display_name}'s profile`}
-                              />
-                            }
-                          >
-                            <Eye />
-                            <span className="hidden sm:inline">View</span>
-                          </Button>
-                          <Button
-                            size="icon-sm"
-                            variant="ghost"
-                            aria-label={`Report ${friend.profile.display_name}`}
-                            title="Report friend"
-                            onClick={() => {
-                              setReportTarget(friend);
-                              setReportReason("spam");
-                              setReportDetails("");
-                            }}
-                          >
-                            <Flag />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="text-destructive hover:text-destructive"
-                            aria-label={`Remove ${friend.profile.display_name}`}
-                            title="Remove friend"
-                            disabled={busyId === friend.id}
-                            onClick={() => setRemoveTarget(friend)}
-                          >
-                            <UserMinus />
-                            Remove
-                          </Button>
-                        </>
-                      }
-                    />
+                  <div key={friend.id} className="py-2">
+                    <div className="rounded-xl border border-border/70 bg-card px-3 py-2.5 transition-colors hover:bg-muted/20">
+                      <ProfileRow
+                        profile={friend.profile}
+                        action={
+                          <>
+                            <Button
+                              size="icon-sm"
+                              variant="outline"
+                              nativeButton={false}
+                              render={
+                                <Link
+                                  href={`/friends/${friend.profile.user_id}`}
+                                  aria-label={`View ${friend.profile.display_name}'s profile`}
+                                  title="View profile"
+                                />
+                              }
+                              className="size-8 rounded-lg"
+                            >
+                              <Eye />
+                            </Button>
+                            <Button
+                              size="icon-sm"
+                              variant="ghost"
+                              aria-label={`Report ${friend.profile.display_name}`}
+                              title="Report friend"
+                              className="size-8 rounded-lg"
+                              onClick={() => {
+                                setReportTarget(friend);
+                                setReportReason("spam");
+                                setReportDetails("");
+                              }}
+                            >
+                              <Flag />
+                            </Button>
+                            <Button
+                              size="icon-sm"
+                              variant="ghost"
+                              aria-label={`Remove ${friend.profile.display_name}`}
+                              title="Remove friend"
+                              className="size-8 rounded-lg text-destructive hover:text-destructive"
+                              disabled={busyId === friend.id}
+                              onClick={() => setRemoveTarget(friend)}
+                            >
+                              <UserMinus />
+                            </Button>
+                          </>
+                        }
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1243,7 +1253,7 @@ export default function FriendsClientPage() {
               </li>
             ) : topThree.length ? (
               topThree.map((participant, index) => (
-                <li key={participant.id} className="border-b py-4 last:border-0">
+                <li key={participant.id} className="border-b py-3 last:border-0">
                   <div className="flex items-center gap-3">
                     <Badge
                       variant={index === 0 ? "default" : "outline"}
@@ -1267,7 +1277,7 @@ export default function FriendsClientPage() {
                     </span>
                   </div>
                   <div
-                    className="ml-14 mt-2 h-1.5 overflow-hidden bg-muted"
+                    className="ml-14 mt-2.5 h-2.5 overflow-hidden rounded-full bg-muted"
                     role="progressbar"
                     aria-label={`${participant.name} leaderboard score`}
                     aria-valuemin={0}

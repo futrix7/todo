@@ -29,6 +29,7 @@ import {
 import { useAuth } from "@/lib/auth";
 import { useSupabaseDataStatus } from "@/components/supabase-data-provider";
 import { PageLoadingSkeleton } from "@/components/page-loading-skeleton";
+import { FadeIn } from "@/components/motion-fade";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -88,16 +89,17 @@ function StreakCalendar({
   const activeDaysThisMonth = activeDays.filter(
     (date) => date.slice(0, 7) === today.slice(0, 7)
   ).length;
+  const monthDays = month?.days ?? [];
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <p className="text-base font-semibold sm:text-lg">{month?.label ?? "This month"}</p>
-        <span className="rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary sm:text-sm">
+        <span className="bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary sm:text-sm">
           {activeDaysThisMonth} active {activeDaysThisMonth === 1 ? "day" : "days"}
         </span>
       </div>
-      <div className="grid grid-cols-7 gap-1.5 text-center sm:gap-2">
+      <div className="grid grid-cols-7 gap-x-0 text-center">
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((weekday) => (
           <span
             key={weekday}
@@ -110,14 +112,28 @@ function StreakCalendar({
       </div>
       <div
         aria-label={`${month?.label ?? "Current month"} streak activity`}
-        className="grid min-h-0 flex-1 auto-rows-fr grid-cols-7 gap-1.5 sm:gap-2"
+        className="grid min-h-0 flex-1 auto-rows-fr grid-cols-7 gap-y-1.5 sm:gap-y-2"
       >
-        {month?.days.map((cell, index) => {
+        {monthDays.map((cell, index) => {
           if (!cell) {
             return <span key={`empty-${index}`} aria-hidden="true" />;
           }
           const isStreakDay = activeDaySet.has(cell.date);
           const isToday = cell.date === today;
+          const previousIsStreakDay =
+            index % 7 > 0 &&
+            activeDaySet.has(monthDays[index - 1]?.date ?? "");
+          const nextIsStreakDay =
+            index % 7 < 6 &&
+            activeDaySet.has(monthDays[index + 1]?.date ?? "");
+          const streakShape =
+            !previousIsStreakDay && !nextIsStreakDay
+              ? "rounded-xl"
+              : !previousIsStreakDay
+                ? "rounded-l-xl"
+                : !nextIsStreakDay
+                  ? "rounded-r-xl"
+                  : "";
           return (
             <span
               key={cell.date}
@@ -125,11 +141,13 @@ function StreakCalendar({
               aria-label={`${shortLabel(cell.date)}${isStreakDay ? ", streak day" : ""}${isToday ? ", today" : ""}`}
               aria-current={isToday ? "date" : undefined}
               className={cn(
-                "flex h-full min-h-8 w-full items-center justify-center rounded-xl border text-base font-semibold leading-none tabular-nums transition-colors sm:text-lg",
+                "flex h-full min-h-8 items-center justify-center text-sm font-semibold leading-none tabular-nums transition-colors sm:text-base",
                 isStreakDay
-                  ? "border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/20"
-                  : "border-border/60 bg-muted/20 text-muted-foreground",
-                isToday && "relative z-10 ring-2 ring-primary ring-offset-2 ring-offset-card"
+                  ? cn(
+                      "bg-primary text-primary-foreground",
+                      streakShape
+                    )
+                  : "mx-0.5 rounded-xl bg-muted/35 text-muted-foreground"
               )}
             >
               {cell.day}
@@ -137,13 +155,13 @@ function StreakCalendar({
           );
         })}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/70 pt-3 text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-2 text-sm text-muted-foreground">
         <span className="inline-flex items-center gap-2">
-          <span className="size-3 rounded bg-primary" aria-hidden="true" />
+          <span className="size-3 bg-primary" aria-hidden="true" />
           Streak day
         </span>
         <span className="inline-flex items-center gap-2">
-          <span className="size-3 rounded-md border-2 border-primary" aria-hidden="true" />
+          <span className="size-3 bg-background ring-2 ring-primary" aria-hidden="true" />
           Today
         </span>
       </div>
@@ -257,8 +275,8 @@ export default function StreakPage() {
   }
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-4 lg:gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border/70 pb-4">
+    <FadeIn className="flex w-full min-w-0 flex-col gap-3 lg:gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-3 pb-2">
         <div>
           <h1 className="font-heading text-xl font-semibold leading-tight tracking-tight sm:text-2xl">
             Streaks
@@ -277,10 +295,10 @@ export default function StreakPage() {
         </Button>
       </header>
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[1.05fr_1.95fr] lg:gap-5">
-        <Card className="h-full border-border/70 bg-card/80 shadow-sm transition-colors hover:bg-card">
-          <CardContent className="flex items-center gap-4 p-5 sm:p-6">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20 sm:size-14">
+      <div className="grid min-w-0 gap-3 lg:grid-cols-[1.05fr_1.95fr] lg:gap-4">
+        <Card className="h-full rounded-xl border-0 bg-muted/25 shadow-none ring-0 transition-colors hover:bg-muted/35">
+          <CardContent className="flex items-center gap-4 p-4 sm:p-5">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:size-14">
               <Flame className="size-6" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
@@ -303,13 +321,13 @@ export default function StreakPage() {
             { label: "This week", value: `${weekDays}/7` },
             { label: "Completions", value: activity.length.toLocaleString() },
           ].map((stat) => (
-            <Card key={stat.label} className="h-full border-border/70 bg-card/80 shadow-sm">
-              <CardContent className="w-full h-full flex items-center content-center justify-center flex-col">
+            <Card key={stat.label} className="h-full rounded-xl border-0 bg-muted/35 shadow-none ring-0">
+              <CardContent className="flex h-full w-full flex-col items-center justify-center p-3 text-center sm:p-4">
 
-                <p className="max-w-full font-heading text-2xl font-semibold leading-none tabular-nums sm:text-5xl">
+                <p className="max-w-full font-heading text-2xl font-semibold leading-none tabular-nums sm:text-3xl">
                   {stat.value}
                 </p>
-                <p className="text-muted-foreground">
+                <p className="mt-1 text-center text-xs text-muted-foreground">
                   {stat.label}
                 </p>
               </CardContent>
@@ -318,9 +336,9 @@ export default function StreakPage() {
         </div>
       </div>
 
-      <Card className="border-border/70 bg-card/80 shadow-sm">
+      <Card className="rounded-xl border-0 bg-primary/[0.045] shadow-none ring-0">
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
             {activeToday ? (
               <CheckCircle2 className="size-5" />
             ) : (
@@ -348,23 +366,23 @@ export default function StreakPage() {
               nativeButton={false}
               render={<Link href="/days" />}
               variant="outline"
-              size="lg"
+              size="sm"
             >
               {checkedInToday ? "View check-in" : "Check in"}
             </Button>
             <Button
               nativeButton={false}
               render={<Link href="/tasks" />}
-              size="lg"
+              size="sm"
             >
               Add a task
             </Button>
           </div>
         </CardContent>
       </Card>
-      <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-[1.2fr_1.8fr] xl:gap-5">
-        <Card className="flex h-full flex-col overflow-hidden border-border/70 bg-card/80 shadow-sm">
-          <CardHeader className="pb-2">
+      <div className="grid min-w-0 items-stretch gap-3 xl:grid-cols-[1.2fr_1.8fr] xl:gap-4">
+        <Card className="flex h-full flex-col overflow-hidden rounded-xl border-0 bg-muted/20 shadow-none ring-0">
+          <CardHeader className="rounded-t-xl pb-2">
             <CardTitle className="flex items-center gap-2 text-sm">
               <Flame className="size-4 text-primary" /> Task streaks
             </CardTitle>
@@ -375,7 +393,7 @@ export default function StreakPage() {
             </p>
           </CardHeader>
           <CardContent className="flex min-h-0 flex-1 flex-col p-0">
-            <div aria-label="Streaks by task" className="app-scroll-region min-h-0 flex-1 divide-y divide-border/70" role="list">
+            <div aria-label="Streaks by task" className="app-scroll-region flex min-h-0 flex-1 flex-col divide-y divide-border/50" role="list">
               {trackedTasks.length ? (
                 trackedTasks.map((task) => {
                   const taskActivity = activity.filter(
@@ -386,16 +404,16 @@ export default function StreakPage() {
                     <div
                       key={task.id}
                       role="listitem"
-                      className="flex min-w-0 items-center gap-3 px-3 py-3 sm:px-4"
+                      className="flex min-w-0 items-center gap-3 px-3 py-3 transition-colors hover:bg-muted/35 sm:px-4"
                     >
                       <p className="min-w-0 flex-1 truncate text-sm font-medium">
                         {task.title}
                       </p>
                       <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 text-[11px] tabular-nums sm:gap-2 sm:text-xs">
-                        <span className="rounded-md bg-primary/10 px-2 py-1 font-medium text-primary ring-1 ring-primary/20">
+                        <span className="bg-primary/10 px-2 py-1 font-medium text-primary">
                           {taskStreak.current}d current
                         </span>
-                        <span className="rounded-md bg-muted px-2 py-1 text-muted-foreground ring-1 ring-border/70">
+                        <span className="bg-muted px-2 py-1 text-muted-foreground">
                           {Math.max(task.longestStreak, taskStreak.longest)}d
                           best
                         </span>
@@ -418,20 +436,20 @@ export default function StreakPage() {
           </CardContent>
         </Card>
 
-        <Card className="flex h-full flex-col border-border/70 bg-card/80 shadow-sm">
-          <CardHeader className="pb-2">
+        <Card className="flex h-full flex-col rounded-xl border-0 bg-muted/20 shadow-none ring-0">
+          <CardHeader className="rounded-t-xl pb-2">
             <CardTitle className="flex items-center gap-2 text-sm">
               <CalendarCheck className="size-4 text-primary" /> Streak calendar
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex min-h-[25rem] min-w-0 flex-1 flex-col p-4 sm:min-h-[28rem] sm:p-5">
+          <CardContent className="flex min-h-[22rem] min-w-0 flex-1 flex-col p-3 sm:min-h-[24rem] sm:p-4">
             <StreakCalendar today={today} activeDays={activityStreaks.activeDays} />
           </CardContent>
         </Card>
       </div>
 
-      <Card className="border-border/70 bg-card/80 shadow-sm">
-        <CardHeader>
+      <Card className="rounded-xl border-0 bg-muted/20 shadow-none ring-0">
+        <CardHeader className="rounded-t-xl">
           <CardTitle className="flex items-center gap-2">
             <TrendingUp className="size-4 text-primary" /> Streak trend
           </CardTitle>
@@ -480,6 +498,6 @@ export default function StreakPage() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </FadeIn>
   );
 }

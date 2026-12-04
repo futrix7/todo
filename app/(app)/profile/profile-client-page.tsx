@@ -7,6 +7,7 @@ import {
   AtSign,
   BadgeCheck,
   BarChart3,
+  BriefcaseBusiness,
   BookOpen,
   CalendarDays,
   ChevronRight,
@@ -49,7 +50,7 @@ import {
   useTodayKey,
 } from "@/lib/use-local-storage";
 import type { DayEntry, Task, TaskCompletion } from "@/lib/types";
-import { getActivityStreaks, getTaskActivity } from "@/lib/task-activity";
+import { getActivityStreaks, getEngagementStreaks, getTaskActivity } from "@/lib/task-activity";
 import {
   isTaskDataSchemaUnavailable,
   isSupabaseConfigured,
@@ -91,6 +92,11 @@ const LINKS = [
     href: "/tasks",
     icon: ListChecks,
     title: "Tasks",
+  },
+  {
+    href: "/works",
+    icon: BriefcaseBusiness,
+    title: "Works",
   },
 ];
 

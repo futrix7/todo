@@ -28,15 +28,14 @@ import { useTodayKey } from "@/lib/use-local-storage";
 import {
   isSupabaseConfigured,
   isTaskDataSchemaUnavailable,
-  loadDayEntries,
+  hasDayEntry,
   saveDayEntry,
 } from "@/lib/supabase/task-data";
 import type { DayEntry } from "@/lib/types";
 
 type MoodValue = (typeof MOODS)[number]["value"];
 
-const SNOOZE_DURATION = 20 * 60 * 1000;
-const REMINDER_HOUR = 19;
+const REMINDER_HOUR = 20;
 
 export function DailyCheckinReminder() {
   const { user } = useAuth();
@@ -51,7 +50,7 @@ export function DailyCheckinReminder() {
     key: string;
     checkedIn: boolean;
   } | null>(null);
-  const snoozedUntilRef = React.useRef<{ key: string; at: number } | null>(null);
+  const shownKeyRef = React.useRef<string | null>(null);
   const storageErrorReported = React.useRef(false);
   const completionTimer = React.useRef<number | null>(null);
   const currentKey = user?.id && today ? `${user.id}:${today}` : "";
@@ -88,13 +87,10 @@ export function DailyCheckinReminder() {
     async function refreshCheckin() {
       const request = ++latestRequest;
       try {
-        const entries = await loadDayEntries(userId);
+        const checkedIn = await hasDayEntry(userId, today);
         if (!active || request !== latestRequest) return;
         errorReported = false;
-        setEntryStatus({
-          key,
-          checkedIn: entries.some((entry) => entry.date === today),
-        });
+        setEntryStatus({ key, checkedIn });
       } catch (error) {
         if (active && request === latestRequest && !errorReported) {
           errorReported = true;
@@ -107,52 +103,72 @@ export function DailyCheckinReminder() {
     const refreshWhenVisible = () => {
       if (document.visibilityState === "visible") void refreshCheckin();
     };
-    const refreshTimer = window.setInterval(refreshWhenVisible, 60_000);
-    window.addEventListener("focus", refreshWhenVisible);
+    const handleDayEntryUpdated = (event: Event) => {
+      if (!(event instanceof CustomEvent) || !event.detail) return;
+      const detail = event.detail as { userId?: unknown; date?: unknown };
+      if (detail.userId === userId && detail.date === today) {
+        latestRequest += 1;
+        setEntryStatus({ key, checkedIn: true });
+      }
+    };
+
     document.addEventListener("visibilitychange", refreshWhenVisible);
+    window.addEventListener(
+      "taskflow:day-entry-updated",
+      handleDayEntryUpdated
+    );
 
     return () => {
       active = false;
-      window.clearInterval(refreshTimer);
-      window.removeEventListener("focus", refreshWhenVisible);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.removeEventListener(
+        "taskflow:day-entry-updated",
+        handleDayEntryUpdated
+      );
     };
   }, [reportError, schemaUnavailable, today, user?.id]);
 
   React.useEffect(() => {
     if (!currentKey || checkedInToday !== false) return;
 
-    const storageKey = `taskflow:daily-checkin-snooze:${currentKey}`;
-    function readSnoozeTime() {
-      if (snoozedUntilRef.current?.key === currentKey) {
-        return snoozedUntilRef.current.at;
-      }
+    const storageKey = `taskflow:daily-checkin-shown:${user?.id}`;
+    function openWhenDue() {
+      if (shownKeyRef.current === currentKey) return;
+
       try {
-        const stored = window.localStorage.getItem(storageKey);
-        if (!stored) return null;
-        const timestamp = Number(stored);
-        return Number.isFinite(timestamp) ? timestamp : null;
+        if (window.localStorage.getItem(storageKey) === today) {
+          shownKeyRef.current = currentKey;
+          return;
+        }
       } catch (error) {
         if (!storageErrorReported.current) {
           storageErrorReported.current = true;
           reportError(error);
         }
-        return null;
       }
-    }
 
-    function openWhenDue() {
       const now = new Date();
       const reminderTime = new Date(now);
       reminderTime.setHours(REMINDER_HOUR, 0, 0, 0);
-      const dueAt = readSnoozeTime() ?? reminderTime.getTime();
-      if (Date.now() >= dueAt) setOpenForKey(currentKey);
+      if (now < reminderTime) return;
+
+      shownKeyRef.current = currentKey;
+      try {
+        window.localStorage.setItem(storageKey, today);
+        storageErrorReported.current = false;
+      } catch (error) {
+        if (!storageErrorReported.current) {
+          storageErrorReported.current = true;
+          reportError(error);
+        }
+      }
+      setOpenForKey(currentKey);
     }
 
     openWhenDue();
     const timer = window.setInterval(openWhenDue, 15_000);
     return () => window.clearInterval(timer);
-  }, [checkedInToday, currentKey, reportError]);
+  }, [checkedInToday, currentKey, reportError, today, user?.id]);
 
   React.useEffect(
     () => () => {
@@ -163,33 +179,8 @@ export function DailyCheckinReminder() {
     []
   );
 
-  function snoozeReminder() {
-    if (!currentKey || checkedInToday || completed) {
-      setOpenForKey(null);
-      return;
-    }
-
-    const snoozedUntil = Date.now() + SNOOZE_DURATION;
-    const storageKey = `taskflow:daily-checkin-snooze:${currentKey}`;
-    snoozedUntilRef.current = { key: currentKey, at: snoozedUntil };
-    try {
-      window.localStorage.setItem(storageKey, String(snoozedUntil));
-      storageErrorReported.current = false;
-    } catch (error) {
-      if (!storageErrorReported.current) {
-        storageErrorReported.current = true;
-        reportError(error);
-      }
-    }
-    setOpenForKey(null);
-  }
-
   function handleOpenChange(nextOpen: boolean) {
-    if (nextOpen) {
-      if (currentKey) setOpenForKey(currentKey);
-      return;
-    }
-    if (open) snoozeReminder();
+    if (!nextOpen) setOpenForKey(null);
   }
 
   async function submitCheckin(event: React.FormEvent<HTMLFormElement>) {
@@ -324,7 +315,7 @@ export function DailyCheckinReminder() {
                     type="button"
                     variant="outline"
                     disabled={saving}
-                    onClick={snoozeReminder}
+                    onClick={() => setOpenForKey(null)}
                   >
                     I’ll do it later
                   </Button>
@@ -344,7 +335,7 @@ export function DailyCheckinReminder() {
                     variant="ghost"
                     className="mt-1 w-full"
                     disabled={saving}
-                    onClick={snoozeReminder}
+                    onClick={() => setOpenForKey(null)}
                   >
                     I’ll do it later
                   </Button>

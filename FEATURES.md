@@ -4,12 +4,12 @@ Taskito is a personal productivity app that turns everyday tasks into a daily ha
 
 ## Core Features
 
-- **Tasks** — Today's list with progress bar and All/Active/Done filters. Task fields: title, notes, priority, category, due date, start time, duration, repeat, reminder, streak tracking. Simple and Advanced modes, quick add with `Shift + A`, friendly toasts and empty states.
-- **Task Groups** — Private named groups (e.g. Work, Home) to organize related tasks.
-- **Streaks** — Daily streak for overall activity, task-specific streaks, best streak, streak calendar, 30-day trend chart, and weekly activity stats.
+- **Works** — Today's list with progress bar and All/Active/Done filters. Work fields: title, notes, priority, category, due date, start time, duration, repeat, reminder, streak tracking. Simple and Advanced modes, quick add with `Shift + A`, friendly toasts and empty states.
+- **Work Groups** — Private named groups (e.g. Work, Home) to organize related works.
+- **Work Streaks** — Daily streak for overall activity, work-specific streaks, best streak, streak calendar, 30-day trend chart, and weekly activity stats.
 - **Days & Mood Check-ins** — Daily journal with five moods (Awful → Great), notes, Up/Down day ratings, monthly mood summary, mood charts, and recent check-ins.
 - **Friends** — Friend requests (send, accept, decline, cancel, remove), search, suggested people, and public profiles limited to name, username, bio, and streaks.
-- **Challenges** — 21/30/75/100-day community challenges across Fitness, Mind, Discipline, Productivity, and Money. Create your own, join to get a daily task, share via native share or link.
+- **Challenges** — 21/30/75/100-day community challenges across Fitness, Mind, Discipline, Productivity, and Money. Create your own, join to get a daily work, share via native share or link.
 - **Leaderboards** — Friends and global rankings over a rolling 30 days, podium for the top three, per-challenge rankings, and a score out of 100 based on completion (50%), consistency (30%), and on-time rate (20%).
 - **Notifications** — Friend request updates with unread badge, mark one/all as read, delete, and deep links to the requests dialog.
 - **Profile** — Identity card, activity stats, leaderboard score ring, shortcuts, six achievements, and log out.
@@ -30,5 +30,5 @@ Taskito is a personal productivity app that turns everyday tasks into a daily ha
 
 - Accent color customization (preview only).
 - Push or email delivery of reminders and notification preferences.
-- Separate challenge check-in screen (progress comes from the joined task).
+- Separate challenge check-in screen (progress comes from the joined work).
 - Direct messaging or an activity feed.

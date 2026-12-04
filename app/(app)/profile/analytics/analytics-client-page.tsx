@@ -386,22 +386,22 @@ export default function AnalyticsClientPage() {
       label: "Today's completion rate",
       value: `${completionRate}%`,
       detail: tasks.length
-        ? `${completedToday.size} of ${tasks.length} tasks done today`
-        : "Add tasks to start tracking",
+        ? `${completedToday.size} of ${tasks.length} works done today`
+        : "Add works to start tracking",
       icon: TrendingUp,
     },
     {
       label: "Focus time completed",
       value: displayDuration(focusMinutes),
-      detail: focusMinutes ? "Based on task duration" : "No focus time recorded yet",
+      detail: focusMinutes ? "Based on work duration" : "No focus time recorded yet",
       icon: Clock,
     },
     {
       label: "Best active streak",
       value: `${currentStreak}d`,
       detail: tasks.some((task) => task.streakEnabled)
-        ? "Across tracked tasks"
-        : "Enable streaks on a task to track",
+        ? "Across tracked works"
+        : "Enable streaks on a work to track",
       icon: Flame,
     },
     {
@@ -449,7 +449,7 @@ export default function AnalyticsClientPage() {
               Analytics
             </h1>
             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-              Task, habit, and mood trends.
+              Work, habit, and mood trends.
             </p>
           </div>
         </div>
@@ -518,7 +518,7 @@ export default function AnalyticsClientPage() {
         <section className="min-w-0 border-b px-3 py-3 sm:border-r sm:px-4 md:px-6 lg:px-8">
           <div className="mb-2 flex items-center gap-2">
             <Activity className="size-4 text-primary" />
-            <h2 className="text-sm font-semibold">Task activity</h2>
+            <h2 className="text-sm font-semibold">Work activity</h2>
             <span className="ml-auto text-xs text-muted-foreground">{range} days</span>
           </div>
             {rangeCompletions.length ? (
@@ -535,7 +535,7 @@ export default function AnalyticsClientPage() {
                 </AreaChart>
               </ChartContainer>
             ) : (
-              <EmptyChart>No task completions recorded in this date range.</EmptyChart>
+              <EmptyChart>No work completions recorded in this date range.</EmptyChart>
             )}
         </section>
 
@@ -625,7 +625,7 @@ export default function AnalyticsClientPage() {
                   </PieChart>
                 </ChartContainer>
               ) : (
-                <EmptyChart>No categorized task completions in this date range.</EmptyChart>
+                <EmptyChart>No categorized work completions in this date range.</EmptyChart>
               )}
         </section>
 

@@ -163,8 +163,14 @@ const NAV_ITEMS = [
   {
     href: "/tasks",
     label: "Tasks",
-    description: "Plan and organize your tasks",
+    description: "Simple to-dos and checklists",
     icon: ListChecks,
+  },
+  {
+    href: "/works",
+    label: "Workspace",
+    description: "Organize projects, groups, and scheduled tasks",
+    icon: BriefcaseBusiness,
   },
   {
     href: "/habits",
@@ -193,7 +199,7 @@ const NAV_ITEMS = [
   {
     href: "/profile/analytics",
     label: "Analytics",
-    description: "Review your task trends and insights",
+    description: "Review your work trends and insights",
     icon: ChartColumn,
   },
   {
@@ -402,7 +408,7 @@ function TaskGroupSidebar({ pathname }: { pathname: string }) {
       return;
     }
     if (!user?.id) {
-      toast.error("Sign in to create a task group.");
+      toast.error("Sign in to create a work group.");
       return;
     }
 
@@ -422,7 +428,7 @@ function TaskGroupSidebar({ pathname }: { pathname: string }) {
         )
       );
       window.dispatchEvent(
-        new CustomEvent("task-group-updated", { detail: group })
+        new CustomEvent("work-group-updated", { detail: group })
       );
       const wasEditing = Boolean(editingGroup);
       resetGroupForm();
@@ -430,11 +436,11 @@ function TaskGroupSidebar({ pathname }: { pathname: string }) {
       if (!wasEditing) {
         window.location.hash = `group=${encodeURIComponent(group.id)}`;
         window.dispatchEvent(
-          new CustomEvent("task-group-created", { detail: group })
+          new CustomEvent("work-group-created", { detail: group })
         );
         toast.success(`“${group.name}” group created.`);
       } else {
-        window.dispatchEvent(new Event("task-groups-updated"));
+        window.dispatchEvent(new Event("work-groups-updated"));
         toast.success(`“${group.name}” group updated.`);
       }
     } catch (error) {
@@ -463,10 +469,10 @@ function TaskGroupSidebar({ pathname }: { pathname: string }) {
     }
 
     refreshGroups();
-    window.addEventListener("task-groups-updated", refreshGroups);
+    window.addEventListener("work-groups-updated", refreshGroups);
     return () => {
       active = false;
-      window.removeEventListener("task-groups-updated", refreshGroups);
+      window.removeEventListener("work-groups-updated", refreshGroups);
     };
   }, [reportError, schemaUnavailable, user]);
 
@@ -492,11 +498,11 @@ function TaskGroupSidebar({ pathname }: { pathname: string }) {
       setCreateOpen(true);
     }
 
-    window.addEventListener("task-group-create-requested", handleCreateRequest);
-    window.addEventListener("task-group-edit-requested", handleEditRequest);
+    window.addEventListener("work-group-create-requested", handleCreateRequest);
+    window.addEventListener("work-group-edit-requested", handleEditRequest);
     return () => {
-      window.removeEventListener("task-group-create-requested", handleCreateRequest);
-      window.removeEventListener("task-group-edit-requested", handleEditRequest);
+      window.removeEventListener("work-group-create-requested", handleCreateRequest);
+      window.removeEventListener("work-group-edit-requested", handleEditRequest);
     };
   }, []);
 
@@ -526,17 +532,17 @@ function TaskGroupSidebar({ pathname }: { pathname: string }) {
 
   const isMobile = useIsMobile();
   const groupEditorTitle = editingGroup
-    ? "Edit task group"
-    : "Create a task group";
+    ? "Edit workspace group"
+    : "Create a workspace group";
   const groupEditorDescription = editingGroup
     ? "Update the name or icon used to organize this group."
-    : "Give related tasks a home. Choose a name and an icon.";
+    : "Keep related tasks together in your workspace.";
   const groupEditorFields = (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-5 py-4">
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="task-group-name">Group name</Label>
+        <Label htmlFor="work-group-name">Group name</Label>
         <Input
-          id="task-group-name"
+          id="work-group-name"
           value={newGroupName}
           onChange={(event) => setNewGroupName(event.target.value)}
           placeholder="e.g. Personal projects"
@@ -613,8 +619,8 @@ function TaskGroupSidebar({ pathname }: { pathname: string }) {
     >
       <div className="mb-2 flex min-h-9 w-full shrink-0 items-center gap-2 px-1.5 lg:hidden">
         <Link
-          href="/tasks"
-          aria-label="Taskito — tasks"
+          href="/works"
+          aria-label="Taskito — Workspace"
           className="flex min-w-0 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
@@ -644,13 +650,13 @@ function TaskGroupSidebar({ pathname }: { pathname: string }) {
         </div>
       </div>
       <nav
-        id="task-group-links"
-        aria-label="Task groups"
+        id="work-group-links"
+        aria-label="Work groups"
         className="sidebar-scroll-region flex gap-1 overflow-x-auto lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-1 lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain"
       >
           {links.map((link) => {
             const Icon = link.icon;
-            const href = `/tasks#group=${encodeURIComponent(link.id)}`;
+            const href = `/works#group=${encodeURIComponent(link.id)}`;
             const active = activeGroup === link.id;
             const group =
               link.id === "all" || link.id === "ungrouped"
@@ -682,7 +688,7 @@ function TaskGroupSidebar({ pathname }: { pathname: string }) {
                     }
                     setActiveGroup(link.id);
                     window.dispatchEvent(
-                      new CustomEvent("task-group-selected", {
+                      new CustomEvent("work-group-selected", {
                         detail: link.id,
                       })
                     );
@@ -712,7 +718,7 @@ function TaskGroupSidebar({ pathname }: { pathname: string }) {
                       <DropdownMenuItem
                         onClick={() =>
                           window.dispatchEvent(
-                            new CustomEvent("task-group-edit-requested", {
+                            new CustomEvent("work-group-edit-requested", {
                               detail: group,
                             })
                           )
@@ -724,7 +730,7 @@ function TaskGroupSidebar({ pathname }: { pathname: string }) {
                         variant="destructive"
                         onClick={() =>
                           window.dispatchEvent(
-                            new CustomEvent("task-group-delete-requested", {
+                            new CustomEvent("work-group-delete-requested", {
                               detail: group,
                             })
                           )
@@ -811,7 +817,7 @@ function TaskGroupSidebar({ pathname }: { pathname: string }) {
       )}
       <div
         role="separator"
-        aria-label="Resize task groups sidebar"
+        aria-label="Resize work groups sidebar"
         aria-orientation="vertical"
         aria-valuenow={width}
         aria-valuemin={200}
@@ -1024,43 +1030,47 @@ function DesktopSidebar({ pathname }: { pathname: string }) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isTasksPage = pathname === "/tasks";
+  const isWorksPage = pathname === "/works";
   const isCalendarPage = pathname === "/calendar";
+  const isTasksPage = pathname === "/tasks";
 
   return (
     <div
       className={cn(
         "flex min-h-dvh bg-background",
-        isTasksPage && "lg:h-dvh lg:min-h-0 lg:overflow-hidden",
-        isCalendarPage && "lg:h-dvh lg:min-h-0 lg:overflow-hidden"
+        isWorksPage && "lg:h-dvh lg:min-h-0 lg:overflow-hidden",
+        isCalendarPage && "h-dvh min-h-0 overflow-hidden"
       )}
     >
       <DesktopSidebar pathname={pathname} />
       <div
         className={cn(
           "flex min-w-0 flex-1 flex-col lg:flex-row",
-          isTasksPage && "lg:h-full lg:min-h-0",
-          isCalendarPage && "lg:h-full lg:min-h-0"
+          isWorksPage && "lg:h-full lg:min-h-0",
+          isCalendarPage && "h-full min-h-0"
         )}
       >
-        {isTasksPage && <TaskGroupSidebar pathname={pathname} />}
+        {isWorksPage && <TaskGroupSidebar pathname={pathname} />}
         <main
           className={cn(
             "min-w-0 flex-1",
-            !isTasksPage &&
+            !isWorksPage &&
               !isCalendarPage &&
+              !isTasksPage &&
               "px-3 py-4 pb-24 sm:px-4 sm:py-6 sm:pb-24 md:px-6 md:py-8 md:pb-8 lg:px-8 lg:py-6",
             isTasksPage &&
-              "px-2 pt-0 pb-[calc(4rem_+_env(safe-area-inset-bottom))] sm:px-3 sm:pb-[calc(4rem_+_env(safe-area-inset-bottom))] md:px-5 md:pb-8 lg:flex lg:min-h-0 lg:flex-col lg:overflow-hidden lg:px-6 lg:pt-0 lg:pb-0",
+              "px-3 pt-3 pb-24 sm:px-4 sm:pt-4 sm:pb-24 md:px-6 md:pt-4 md:pb-8 lg:px-8 lg:pt-3 lg:pb-6",
+            isWorksPage &&
+              "px-2 pt-0 pb-[calc(4rem_+_env(safe-area-inset-bottom))] sm:px-3 sm:pb-[calc(4rem_+_env(safe-area-inset-bottom))] md:px-5 md:pb-8 lg:flex lg:min-h-0 lg:flex-col lg:overflow-hidden lg:pl-6 lg:pr-0 lg:pt-0 lg:pb-0",
             isCalendarPage &&
-              "p-0 pb-24 md:pb-0 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden"
+              "flex h-full min-h-0 flex-col overflow-hidden p-0 pb-20 md:pb-0"
           )}
         >
           <div
             className={cn(
               "w-full min-w-0 app-scroll-region",
-              isTasksPage && "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col",
-              isCalendarPage && "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+              isWorksPage && "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col",
+              isCalendarPage && "flex min-h-0 flex-1 flex-col"
             )}
           >
             {children}

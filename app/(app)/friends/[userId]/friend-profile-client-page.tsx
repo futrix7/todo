@@ -19,7 +19,7 @@ import { useAuth } from "@/lib/auth";
 import { dateKey, shortLabel } from "@/lib/date-utils";
 import {
   loadFriendLeaderboardScores,
-  loadFriendOverview,
+  loadFriendRelation,
   loadSocialProfile,
   type FriendLeaderboardScore,
   type SocialProfile,
@@ -277,28 +277,19 @@ export default function FriendProfileClientPage({
     let active = true;
     if (!viewerId) return;
 
+    const relationRequest: Promise<Relation> =
+      targetId === viewerId
+        ? Promise.resolve("self")
+        : loadFriendRelation(viewerId, targetId);
+
     void Promise.all([
       loadSocialProfile(targetId),
-      loadFriendOverview(viewerId),
+      relationRequest,
       loadFriendLeaderboardScores().catch(() => [] as FriendLeaderboardScore[]),
     ])
-      .then(([profileData, overview, scores]) => {
+      .then(([profileData, nextRelation, scores]) => {
         if (!active) return;
         setProfile(profileData);
-
-        const isUser = (request: { profile: SocialProfile }) =>
-          request.profile.user_id === targetId;
-        const nextRelation: Relation =
-          targetId === viewerId
-            ? "self"
-            : overview.friends.some(isUser)
-              ? "friend"
-              : overview.incoming.some(isUser)
-                ? "incoming"
-                : overview.outgoing.some(isUser)
-                  ? "outgoing"
-                  : "none";
-
         setRelation(nextRelation);
         setScore(scores.find((entry) => entry.user_id === targetId) ?? null);
         setError(null);
@@ -469,7 +460,7 @@ export default function FriendProfileClientPage({
                 Recent performance
               </h2>
               <p className="text-xs text-muted-foreground">
-                Based on task activity from the last 30 days.
+                Based on work activity from the last 30 days.
               </p>
             </div>
 

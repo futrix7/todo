@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { motion } from "framer-motion";
 import {
   BarChart3,
   CalendarDays,
@@ -53,7 +52,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { FadeIn, EASE } from "@/components/motion-fade";
 import { useTodayKey } from "@/lib/use-local-storage";
 import {
   isTaskDataSchemaUnavailable,
@@ -239,11 +237,11 @@ export default function DaysClientPage() {
   }
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-4 sm:gap-6">
-      <header className="flex flex-col gap-4 border-b border-border/70 pb-4 sm:flex-row sm:items-center sm:justify-between sm:pb-5">
+    <div className="-mx-3 -my-4 flex min-h-dvh w-[calc(100%+1.5rem)] min-w-0 flex-col sm:-mx-4 sm:-my-6 sm:w-[calc(100%+2rem)] md:-mx-6 md:-my-8 md:w-[calc(100%+3rem)] lg:-mx-8 lg:-my-6 lg:w-[calc(100%+4rem)]">
+      <header className="flex min-h-20 flex-wrap items-center justify-between gap-3 border-b px-3 pb-3 pt-5 sm:px-4 md:px-6 lg:px-8">
         <div className="flex items-start gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/20 sm:size-12">
-            <SmilePlus className="size-5 sm:size-6" aria-hidden="true" />
+          <span className="flex size-9 shrink-0 items-center justify-center text-primary">
+            <SmilePlus className="size-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
@@ -252,25 +250,14 @@ export default function DaysClientPage() {
             <h1 className="mt-0.5 font-heading text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
               Days
             </h1>
-            <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              Make space to check in, notice your patterns, and see how your days change over time.
-            </p>
           </div>
         </div>
         {today && (
-          <div className="flex w-fit shrink-0 items-center gap-2.5 self-start rounded-xl border border-border/70 bg-card/80 px-3 py-2 shadow-sm sm:self-auto sm:px-4 sm:py-2.5">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-              <CalendarDays className="size-4" aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                Today
-              </p>
-              <p className="text-sm font-semibold leading-tight">
-                {longDateLabel(today)}
-              </p>
-            </div>
-          </div>
+          <p className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
+            <CalendarDays className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span className="font-medium text-foreground">Today</span>
+            <span>{longDateLabel(today)}</span>
+          </p>
         )}
       </header>
 
@@ -306,22 +293,16 @@ export default function DaysClientPage() {
         </DialogContent>
       </Dialog>
 
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-3 lg:items-start">
-        {/* Check-in */}
-        <FadeIn className="lg:col-span-2">
-          <Card className="rounded-2xl border-border/70 bg-card/80 shadow-sm">
-            <CardHeader>
+      <div className="grid min-w-0 border-b lg:grid-cols-3 lg:items-start">
+        <section className="min-w-0 border-b px-3 py-4 sm:px-4 md:px-6 lg:col-span-2 lg:border-b-0 lg:border-r lg:px-8">
+          <Card className="rounded-none border-0 bg-transparent py-0 shadow-none ring-0">
+            <CardHeader className="px-0">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <CardTitle className="flex items-center gap-2">
                     <SmilePlus className="size-4 text-primary" /> How is your
                     day?
                   </CardTitle>
-                  {today && (
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {longDateLabel(today)}
-                    </p>
-                  )}
                 </div>
                 {saved ? (
                   <Badge variant="secondary">
@@ -334,7 +315,7 @@ export default function DaysClientPage() {
                 )}
               </div>
             </CardHeader>
-            <CardContent className="flex flex-col gap-5">
+            <CardContent className="flex flex-col gap-5 px-0">
               <div className="flex flex-col gap-2.5">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
@@ -357,19 +338,16 @@ export default function DaysClientPage() {
                   {MOODS.map((m) => {
                     const active = selectedScore === m.value;
                     return (
-                      <motion.button
+                      <button
                         key={m.value}
                         type="button"
                         onClick={() =>
                           updateDraft({ mood: m.value, rating: m.value })
                         }
-                        whileTap={{ scale: 0.9 }}
-                        animate={active ? { scale: 1.04 } : { scale: 1 }}
-                        transition={{ type: "spring", bounce: 0.4, duration: 0.4 }}
                         className={cn(
                           "flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-xl border p-1.5 transition-colors active:scale-[0.97] sm:min-h-[88px] sm:gap-1.5 sm:p-3",
                           active
-                            ? "border-primary bg-primary/10 shadow-sm ring-2 ring-primary/30"
+                            ? "border-primary bg-primary/10 ring-2 ring-primary/30"
                             : "border-border/80 bg-background hover:border-foreground/20 hover:bg-muted/60"
                         )}
                         aria-pressed={active}
@@ -389,7 +367,7 @@ export default function DaysClientPage() {
                         >
                           {m.label}
                         </span>
-                      </motion.button>
+                      </button>
                     );
                   })}
                 </div>
@@ -426,12 +404,11 @@ export default function DaysClientPage() {
               </div>
             </CardContent>
           </Card>
-        </FadeIn>
+        </section>
 
-        {/* Summary */}
-        <FadeIn delay={0.08}>
-          <Card className="rounded-2xl border-border/70 bg-card/80 shadow-sm">
-            <CardHeader>
+        <section className="min-w-0 px-3 py-4 sm:px-4 md:px-6 lg:px-8">
+          <Card className="rounded-none border-0 bg-transparent py-0 shadow-none ring-0">
+            <CardHeader className="px-0">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <CardTitle className="flex items-center gap-2">
@@ -446,8 +423,8 @@ export default function DaysClientPage() {
                 </Badge>
               </div>
             </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <div className="grid grid-cols-5 gap-1 rounded-xl bg-muted/50 p-2.5 sm:p-3">
+            <CardContent className="flex flex-col gap-4 px-0">
+              <div className="grid grid-cols-5 divide-x divide-border border-y py-3">
                 {MOODS.map((m) => {
                   const count = entries.filter((e) => e.mood === m.value).length;
                   const pct = entries.length ? (count / entries.length) * 100 : 0;
@@ -479,7 +456,7 @@ export default function DaysClientPage() {
               )}
 
               <div className="grid grid-cols-3 items-stretch gap-2 text-center sm:gap-2.5">
-                <div className="flex flex-col items-center justify-center rounded-xl border border-border/70 bg-background/40 px-2 py-3">
+                <div className="flex flex-col items-center justify-center border-r border-border/70 px-2 py-3 last:border-r-0">
                   <p className="font-heading text-lg font-semibold tabular-nums sm:text-2xl">
                     {entries.length ? avgMood : "—"}
                   </p>
@@ -487,7 +464,7 @@ export default function DaysClientPage() {
                     Avg mood
                   </p>
                 </div>
-                <div className="flex flex-col items-center justify-center rounded-xl border border-border/70 bg-background/40 px-2 py-3">
+                <div className="flex flex-col items-center justify-center border-r border-border/70 px-2 py-3 last:border-r-0">
                   <p className="font-heading text-lg font-semibold text-primary tabular-nums sm:text-2xl">
                     {entries.length ? avgRating : "—"}
                   </p>
@@ -495,7 +472,7 @@ export default function DaysClientPage() {
                     Avg rating
                   </p>
                 </div>
-                <div className="flex flex-col items-center justify-center rounded-xl border border-border/70 bg-background/40 px-2 py-3">
+                <div className="flex flex-col items-center justify-center px-2 py-3">
                   <p className="font-heading text-lg font-semibold text-primary tabular-nums sm:text-2xl">
                     {entries.length}
                   </p>
@@ -506,19 +483,18 @@ export default function DaysClientPage() {
               </div>
             </CardContent>
           </Card>
-        </FadeIn>
+        </section>
       </div>
 
-      {/* Rating history */}
-      <FadeIn delay={0.1}>
-        <Card className="rounded-2xl border-border/70 bg-card/80 shadow-sm">
-          <CardHeader>
+      <section className="border-b px-3 py-4 sm:px-4 md:px-6 lg:px-8">
+        <Card className="rounded-none border-0 bg-transparent py-0 shadow-none ring-0">
+          <CardHeader className="px-0">
             <CardTitle>Rating history</CardTitle>
             <CardDescription>
               Your daily score and how your ratings are spread across check-ins.
             </CardDescription>
           </CardHeader>
-          <CardContent className="min-w-0">
+          <CardContent className="min-w-0 px-0">
             {chartData.length ? (
               <div className="grid min-w-0 gap-5 sm:gap-6 lg:grid-cols-3">
                 <div className="min-w-0 lg:col-span-2">
@@ -624,7 +600,7 @@ export default function DaysClientPage() {
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-muted/20 px-5 py-8 text-center">
+              <div className="flex flex-col items-center gap-3 border-y bg-muted/20 px-5 py-8 text-center">
                 <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <BarChart3 className="size-5" aria-hidden="true" />
                 </span>
@@ -639,36 +615,32 @@ export default function DaysClientPage() {
             )}
           </CardContent>
         </Card>
-      </FadeIn>
+      </section>
 
-      {/* Recent check-ins */}
-      <FadeIn delay={0.14}>
-        <Card className="rounded-2xl border-border/70 bg-card/80 shadow-sm">
-          <CardHeader>
+      <section className="px-3 py-4 sm:px-4 md:px-6 lg:px-8">
+        <Card className="rounded-none border-0 bg-transparent py-0 shadow-none ring-0">
+          <CardHeader className="px-0">
             <CardTitle>Recent check-ins</CardTitle>
             <CardDescription>
               Your latest reflections, newest first.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-0">
             {entries.length ? (
-            <ul className="grid gap-2.5 sm:grid-cols-2">
+            <ul className="grid sm:grid-cols-2 sm:divide-x sm:divide-border">
               {[...entries]
                 .sort((a, b) =>
                   b.date.localeCompare(a.date) ||
                   (b.checkedInAt ?? "").localeCompare(a.checkedInAt ?? "")
                 )
                 .slice(0, 6)
-                .map((entry, i) => {
+                .map((entry) => {
                   const emoji = MOODS.find((m) => m.value === entry.mood);
                   const score = getDayRatingScore(entry.rating);
                   return (
-                    <motion.li
+                    <li
                       key={entry.id}
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.35, delay: i * 0.05, ease: EASE }}
-                      className="flex items-start gap-3 rounded-xl border border-border/70 bg-background/40 p-3.5 transition-colors hover:bg-muted/40 sm:p-4"
+                      className="flex items-start gap-3 border-b border-border/70 py-4 transition-colors hover:bg-muted/30 sm:px-4"
                     >
                       <span
                         className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted/60 text-xl sm:size-11 sm:text-2xl"
@@ -703,12 +675,12 @@ export default function DaysClientPage() {
                           {entry.note || "No notes for this day."}
                         </p>
                       </div>
-                    </motion.li>
+                    </li>
                   );
                 })}
             </ul>
             ) : (
-              <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-muted/20 px-5 py-8 text-center">
+              <div className="flex flex-col items-center gap-3 border-y bg-muted/20 px-5 py-8 text-center">
                 <span className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                   <CalendarDays className="size-5" aria-hidden="true" />
                 </span>
@@ -722,7 +694,7 @@ export default function DaysClientPage() {
             )}
           </CardContent>
         </Card>
-      </FadeIn>
+      </section>
     </div>
   );
 }

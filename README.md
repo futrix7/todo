@@ -28,9 +28,9 @@ order:
 
 1. [`supabase/schema.sql`](./supabase/schema.sql) creates or updates all app
    tables, row-level security policies, indexes, triggers, RPC functions, and
-   authenticated-user permissions, including separate `habits` and `habit_logs`
-   tables. Re-run it to add support for habit emojis and start/end dates. It is
-   safe to re-run and does not drop user data.
+   authenticated-user permissions, including `habits` and `habit_logs`.
+   Re-running it drops the retired `calendar_items` event table and its data;
+   apply it only when you intend to remove any remaining standalone events.
 2. [`supabase/challenge-seed.sql`](./supabase/challenge-seed.sql) populates the
    challenge catalog and repairs generated tasks for users who already joined
    a challenge. It can be re-run safely.
@@ -49,10 +49,8 @@ consolidated into the schema and challenge-catalog scripts; do not run the old
 migrations as well. Refresh the app after the scripts succeed. Re-run the schema
 script after updating the app to enable the one-time permanent username feature,
 public custom challenges, and the challenge-status visibility preference.
-Existing profiles default to visible participation status.
-
-Daily streaks continue when you save a check-in, add a task, or complete a
-task. Task-specific streaks still count completions for that task only.
+Existing profiles default to visible participation status.Daily streaks continue when you save a check-in, add a work, or complete a
+  work. Work-specific streaks still count completions for that work only.
 
 ## Auth emails
 

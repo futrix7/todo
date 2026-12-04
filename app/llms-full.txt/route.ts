@@ -1,11 +1,11 @@
 export async function GET() {
-  const text = `# Taskito
+  const text = `# Workito
 
-## What is Taskito?
-Taskito is a task and habit tracking workspace designed to help people plan their day, build routines, and monitor progress over time.
+## What is Workito?
+Workito is a work and habit tracking workspace designed to help people plan their day, build routines, and monitor progress over time.
 
 ## Core features
-- Task planning and prioritization
+- Work planning and prioritization
 - Habit tracking with streak monitoring
 - Daily check-ins and reflections
 - Calendar and schedule overview
@@ -21,7 +21,7 @@ Taskito is a task and habit tracking workspace designed to help people plan thei
 - /: overview and pricing
 - /login: sign in
 - /register: create an account
-- /tasks: task management dashboard
+- /works: work management dashboard
 - /habits: habit tracking dashboard
 - /calendar: schedule view
 - /profile: account settings and personal analytics
